@@ -176,9 +176,28 @@ public static class LikeOperatorHelper
             {
                 Mode.Ordinal => value[valueIndex] == pattern[patternIndex],
                 Mode.OrdinalIgnoreCase => char.ToUpperInvariant(value[valueIndex]) == char.ToUpperInvariant(pattern[patternIndex]),
-                Mode.Culture => _compareInfo!.Compare(value, valueIndex, 1, pattern, patternIndex, 1, _compareOptions) == 0,
+                Mode.Culture => CultureCharactersEqual(value, valueIndex, pattern, patternIndex),
                 _ => _comparer!.Equals(value.Substring(valueIndex, 1), pattern.Substring(patternIndex, 1))
             };
         }
+
+        private bool CultureCharactersEqual(string value, int valueIndex, string pattern, int patternIndex)
+        {
+            var valueCharacter = value[valueIndex];
+            var patternCharacter = pattern[patternIndex];
+
+            // Identical one-character strings always compare equal.
+            if (valueCharacter == patternCharacter)
+                return true;
+
+            // Without options, two different ASCII letters or digits never compare equal in any culture.
+            if (_compareOptions == CompareOptions.None && IsAsciiLetterOrDigit(valueCharacter) && IsAsciiLetterOrDigit(patternCharacter))
+                return false;
+
+            return _compareInfo!.Compare(value, valueIndex, 1, pattern, patternIndex, 1, _compareOptions) == 0;
+        }
+
+        private static bool IsAsciiLetterOrDigit(char c) =>
+            (uint)((c | 0x20) - 'a') <= 'z' - 'a' || (uint)(c - '0') <= '9' - '0';
     }
 }

@@ -96,7 +96,9 @@ internal static class EvaluationVisitorHelper
         if (TypeHelper.HasNullOrTypeConflict(a, b, options.StrictTypeMatching))
             return comparisonType == ComparisonType.NotEqual;
 
-        var result = TypeHelper.CompareUsingMostPreciseType(a, b, options.StringComparer, cultureInfo);
+        var result = a is string leftString && b is string rightString
+            ? CompareStrings(leftString, rightString, options.StringComparer)
+            : TypeHelper.CompareUsingMostPreciseType(a, b, options.StringComparer, cultureInfo);
 
         return comparisonType switch
         {
@@ -107,6 +109,24 @@ internal static class EvaluationVisitorHelper
             ComparisonType.LesserOrEqual => result is ComparisonResult.Less or ComparisonResult.Equal,
             ComparisonType.NotEqual => result is not ComparisonResult.Equal,
             _ => throw new ArgumentOutOfRangeException(nameof(comparisonType), comparisonType, null)
+        };
+    }
+
+    private static readonly Type CultureAwareComparerType = StringComparer.InvariantCulture.GetType();
+
+    // Same result as the string branch of TypeHelper.CompareUsingMostPreciseType, without its type checks.
+    // The framework comparers always report identical strings as equal, so those skip the comparison.
+    private static ComparisonResult CompareStrings(string left, string right, StringComparer stringComparer)
+    {
+        if (string.Equals(left, right) &&
+            (stringComparer.GetType() == CultureAwareComparerType || TypeHelper.IsOrdinal(stringComparer)))
+            return ComparisonResult.Equal;
+
+        return stringComparer.Compare(left, right) switch
+        {
+            < 0 => ComparisonResult.Less,
+            > 0 => ComparisonResult.Greater,
+            _ => ComparisonResult.Equal
         };
     }
 }
