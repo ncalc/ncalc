@@ -208,11 +208,17 @@ public static partial class LogicalExpressionParser
         var booleanFalse = Terms.Keyword("false", true)
             .Then<LogicalExpression>(static _ => False).Named("False");
 
-        var singleQuotesStringValue = Terms.String(StringLiteralQuotes.Single, NCalcStringEscapes)
+        var singleQuotesStringValue = OneOf(
+                Terms.String(StringLiteralQuotes.Single, NCalcStringEscapes | StringEscapes.Unicode),
+                Terms.String(StringLiteralQuotes.Single, NCalcStringEscapes)
+            )
             .Then(value => ParseSingleQuotedString(value.Span, options.AllowCharValues))
             .Named("SingleQuotedString");
 
-        var doubleQuotesStringValue = Terms.String(StringLiteralQuotes.Double, NCalcStringEscapes)
+        var doubleQuotesStringValue = OneOf(
+                Terms.String(StringLiteralQuotes.Double, NCalcStringEscapes | StringEscapes.Unicode),
+                Terms.String(StringLiteralQuotes.Double, NCalcStringEscapes)
+            )
             .Then(static value => ParseDoubleQuotedString(value.Span))
             .Named("DoubleQuotedString");
 

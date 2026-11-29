@@ -61,6 +61,9 @@ Debug.Assert("だ" == new Expression(@"'\u3060'").Evaluate());
 Debug.Assert("\u0100" == new Expression(@"'\u0100'").Evaluate());
 ```
 
+#### Note
+If a string literal contains both valid (\uXXXX) and malformed/incomplete (\u) Unicode escape sequences, none of the Unicode sequences in that literal will be decoded.
+
 ### Parameters - Static and Dynamic
 
 ```c#

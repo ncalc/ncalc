@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using System.Text;
 
 #if PARLOT_FLUENT
 namespace NCalc.Benchmarks;
@@ -16,30 +16,16 @@ public static partial class LogicalExpressionParser
     private const double MinDecDouble = (double)decimal.MinValue;
     private const double MaxDecDouble = (double)decimal.MaxValue;
 
-    private static readonly Regex UnicodeEscapeRegex = new(@"\\u([0-9a-fA-F]{4})", RegexOptions.Compiled);
-
-    private static string DecodeUnicodeIfNeeded(ReadOnlySpan<char> span)
-    {
-        var text = span.ToString();
-        if (!text.Contains("\\u", StringComparison.Ordinal))
-            return text;
-
-        return UnicodeEscapeRegex.Replace(text, static match =>
-            ((char)Convert.ToInt32(match.Groups[1].Value, 16)).ToString());
-    }
-
     private static LogicalExpression ParseSingleQuotedString(ReadOnlySpan<char> span, bool allowCharValues)
     {
-        var text = DecodeUnicodeIfNeeded(span);
-
-        return allowCharValues && text.Length == 1
-            ? new ValueExpression(text[0])
-            : new ValueExpression(text);
+        return allowCharValues && span.Length == 1
+            ? new ValueExpression(span[0])
+            : new ValueExpression(span.ToString());
     }
 
     private static LogicalExpression ParseDoubleQuotedString(ReadOnlySpan<char> span)
     {
-        return new ValueExpression(DecodeUnicodeIfNeeded(span));
+        return new ValueExpression(span.ToString());
     }
 
     private static LogicalExpression CreateValueExpression(int value) => new ValueExpression(value);
