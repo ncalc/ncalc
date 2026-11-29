@@ -1,3 +1,20 @@
+# 7.6.0
+
+## What's Changed
+* Guard visitors against stack overflow on deeply nested expressions by @MilanJa in https://github.com/ncalc/ncalc/pull/657
+* Create the context dictionaries on first use by @MilanJa in https://github.com/ncalc/ncalc/pull/658
+* Share the default configuration and build option objects once by @MilanJa in https://github.com/ncalc/ncalc/pull/659
+* Compare LIKE characters without allocating substrings by @MilanJa in https://github.com/ncalc/ncalc/pull/661
+* Reuse cached boolean instances by @Bykiev in https://github.com/ncalc/ncalc/pull/663
+* Collect parameter and function names in a single pass by @MilanJa in https://github.com/ncalc/ncalc/pull/660
+* Stop accumulating parent handlers on nested expression parameters by @MilanJa in https://github.com/ncalc/ncalc/pull/662
+* Skip the culture comparer when the LIKE or string comparison result is clear by @g4lb in https://github.com/ncalc/ncalc/pull/664
+* Decode string escapes in a single pass so an escaped backslash before u stays literal by @vtxe02023274 in https://github.com/ncalc/ncalc/pull/656
+* Reduce allocations during evaluation by @Bykiev in https://github.com/ncalc/ncalc/pull/655
+
+## New Contributors
+* @g4lb made their first contribution in https://github.com/ncalc/ncalc/pull/664
+
 # 7.5.0
 * Use ArgumentNullException.ThrowIfNull on modern frameworks by @Bykiev in https://github.com/ncalc/ncalc/pull/635
 * Compute decimal Pow by squaring instead of the exact BigDecimal power by @MilanJa in https://github.com/ncalc/ncalc/pull/640
