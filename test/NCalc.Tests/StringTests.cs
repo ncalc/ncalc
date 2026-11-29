@@ -29,13 +29,19 @@ public class StringTests
     [Arguments(@"C:\users\u0041", @"'C:\\users\\u0041'")]
     [Arguments(@"\u12G4", @"'\u12G4'")]
     [Arguments(@"\u12", @"'\u12'")]
-    [Arguments(@"A\u12", @"'\u0041\u12'")]
     [Arguments(@"A C:\Temp\z", @"'\u0041 C:\Temp\z'")]
     [Arguments(@"It's ""ok""", @"'It\'s ""ok""'")]
     [Arguments("Say \"hi\" and 'bye'", "\"Say \\\"hi\\\" and \\'bye\\'\"")]
     public async Task ShouldEscapeCharacters(string expected, string expression)
     {
         await Assert.That(expression).Expression().IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task ShouldNotEscapeValidAndInvalidUnicode()
+    {
+        var expression = new Expression(@"'\u0041\u12'");
+        await Assert.That(expression).Expression().IsEqualTo(@"\u0041\u12");
     }
 
     [Test]

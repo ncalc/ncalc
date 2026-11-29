@@ -100,7 +100,10 @@ Any character between single or double quotes are evaluated as <xref:System.Stri
 ```
 greeting("Chers")
 ```
-You can escape special characters using \\, \', \n, \r, \t.
+You can escape special characters using `\\`, `\'`, `\"`, `\n`, `\r`, `\t`, `\b`, `\f`, and Unicode sequences (`\uXXXX`).
+
+### Note
+If a string literal mixes valid (`\uXXXX`) and incomplete (`\u`) Unicode escape sequences, none of the Unicode sequences in that literal will be decoded.
 
 ## Chars
 If you set <xref:NCalc.Parser.LogicalExpressionParserOptions.AllowCharValues>, single quoted strings are interpreted as
