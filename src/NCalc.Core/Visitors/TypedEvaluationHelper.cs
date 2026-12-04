@@ -1,4 +1,5 @@
-﻿using NCalc.Helpers;
+﻿using System.Runtime.CompilerServices;
+using NCalc.Helpers;
 
 namespace NCalc.Visitors;
 
@@ -41,15 +42,19 @@ internal static class TypedEvaluationHelper
 
     private static EvaluationValue EvaluateToTyped(
         LogicalExpression expr, EvaluationVisitor visitor,
-        ExpressionEvaluationOptions options, CultureInfo cultureInfo) => expr switch
+        ExpressionEvaluationOptions options, CultureInfo cultureInfo)
+    {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
+        return expr switch
         {
             ValueExpression ve => EvaluationValue.FromObject(ve.Value),
             BinaryExpression be => EvaluateBinaryToTyped(be, visitor, options, cultureInfo),
             UnaryExpression ue => EvaluateUnaryToTyped(ue, visitor, options, cultureInfo),
             TernaryExpression te => EvaluateTernaryToTyped(te, visitor, options, cultureInfo),
-            // Identifiers, functions and lists keep their existing evaluation semantics.
             _ => EvaluationValue.FromObject(expr.Accept(visitor))
         };
+    }
 
     private static EvaluationValue EvaluateBinaryToTyped(
         BinaryExpression be, EvaluationVisitor visitor,
