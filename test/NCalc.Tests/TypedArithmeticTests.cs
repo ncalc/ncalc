@@ -1,4 +1,5 @@
 ﻿using NCalc.Helpers;
+using NCalc.Tests.Attributes;
 using NCalc.Visitors;
 
 namespace NCalc.Tests;
@@ -195,6 +196,7 @@ public class TypedArithmeticTests
     }
 
     [Test]
+    [SkipInNativeAot]
     public async Task Serialization_Roundtrip()
     {
         var original = new ValueExpression(42);
