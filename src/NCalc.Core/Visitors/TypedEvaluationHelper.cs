@@ -108,7 +108,7 @@ internal static class TypedEvaluationHelper
             case UnaryExpressionType.Negate when operand.HasValue:
                 if (operand.TryGetValue(out double d)) return new EvaluationValue(-d);
                 if (operand.TryGetValue(out float f)) return new EvaluationValue(-f);
-                if (operand.TryGetValue(out string _) || !operand.HasValue) break;
+                if (operand.TryGetValue(out string _)) break;
                 return EvaluationValueArithmetic.Subtract(new EvaluationValue(0), operand, options.Math, cultureInfo);
         }
 
