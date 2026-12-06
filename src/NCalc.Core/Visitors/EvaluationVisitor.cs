@@ -19,6 +19,8 @@ public class EvaluationVisitor(
 {
     internal ExpressionEvaluationOptions Options => options;
     internal CultureInfo CultureInfo => cultureInfo;
+    internal bool CanUseFastPath =>
+        context.EvaluateBinaryHandler == null && GetType() == typeof(EvaluationVisitor);
 
     protected CancellationToken CancellationToken { get; } = cancellationToken;
     protected IEvaluationVisitorFactory? EvaluationVisitorFactory { get; } = evaluationVisitorFactory;

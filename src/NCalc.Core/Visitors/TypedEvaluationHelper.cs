@@ -118,15 +118,20 @@ internal static class TypedEvaluationHelper
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static EvaluationValue EvaluateToTyped(LogicalExpression expr, EvaluationVisitor visitor)
     {
-        return expr switch
+        if (visitor.CanUseFastPath)
         {
-            ValueExpression ve => EvaluationValue.FromObject(ve.Value),
-            BinaryExpression be when IsArithmeticBinary(be.Type) =>
-                EvaluateBinaryToTyped(be, visitor),
-            UnaryExpression ue => EvaluateUnaryToTyped(ue, visitor),
-            TernaryExpression te => EvaluateTernaryToTyped(te, visitor),
-            _ => EvaluationValue.FromObject(expr.Accept(visitor))
-        };
+            return expr switch
+            {
+                ValueExpression ve => EvaluationValue.FromObject(ve.Value),
+                BinaryExpression be when IsArithmeticBinary(be.Type) =>
+                    EvaluateBinaryToTyped(be, visitor),
+                UnaryExpression ue => EvaluateUnaryToTyped(ue, visitor),
+                TernaryExpression te => EvaluateTernaryToTyped(te, visitor),
+                _ => EvaluationValue.FromObject(expr.Accept(visitor))
+            };
+        }
+
+        return EvaluationValue.FromObject(expr.Accept(visitor));
     }
 
     internal static EvaluationValue EvaluateBinaryToTyped(BinaryExpression be, EvaluationVisitor visitor)

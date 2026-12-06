@@ -19,6 +19,10 @@ public class AsyncEvaluationVisitor(
 {
     internal ExpressionEvaluationOptions Options => options;
     internal CultureInfo CultureInfo => cultureInfo;
+    internal bool CanUseFastPath =>
+        context.EvaluateBinaryHandler == null &&
+        context.EvaluateBinaryAsyncHandler == null &&
+        GetType() == typeof(AsyncEvaluationVisitor);
 
     protected CancellationToken CancellationToken { get; } = cancellationToken;
     protected IEvaluationVisitorFactory? EvaluationVisitorFactory { get; } = evaluationVisitorFactory;

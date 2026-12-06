@@ -9,19 +9,24 @@ internal static class TypedAsyncEvaluationHelper
         LogicalExpression expr,
         AsyncEvaluationVisitor visitor)
     {
-        return expr switch
+        if (visitor.CanUseFastPath)
         {
-            ValueExpression ve => new ValueTask<EvaluationValue>(EvaluationValue.FromObject(ve.Value)),
-            BinaryExpression be when TypedEvaluationHelper.IsArithmeticBinary(be.Type) =>
-                EvaluateBinaryToTypedAsync(be, visitor),
-            UnaryExpression ue => EvaluateUnaryToTypedAsync(ue, visitor),
-            TernaryExpression te => EvaluateTernaryToTypedAsync(te, visitor),
-            _ => FallbackAsync(expr, visitor)
-        };
+            return expr switch
+            {
+                ValueExpression ve => new ValueTask<EvaluationValue>(EvaluationValue.FromObject(ve.Value)),
+                BinaryExpression be when TypedEvaluationHelper.IsArithmeticBinary(be.Type) =>
+                    EvaluateBinaryToTypedAsync(be, visitor),
+                UnaryExpression ue => EvaluateUnaryToTypedAsync(ue, visitor),
+                TernaryExpression te => EvaluateTernaryToTypedAsync(te, visitor),
+                _ => FallbackAsync(expr, visitor)
+            };
+        }
 
-        static async ValueTask<EvaluationValue> FallbackAsync(LogicalExpression e, AsyncEvaluationVisitor v)
-            => EvaluationValue.FromObject(await e.Accept(v).ConfigureAwait(false));
+        return FallbackAsync(expr, visitor);
     }
+
+    static async ValueTask<EvaluationValue> FallbackAsync(LogicalExpression e, AsyncEvaluationVisitor v)
+        => EvaluationValue.FromObject(await e.Accept(v).ConfigureAwait(false));
 
     internal static async ValueTask<EvaluationValue> EvaluateBinaryToTypedAsync(
         BinaryExpression be,
@@ -62,11 +67,11 @@ internal static class TypedAsyncEvaluationHelper
         }
         else
         {
-            lv = TryGetImmediateValue(be.LeftExpression, out var immediateLeft)
+            lv = TypedEvaluationHelper.TryGetImmediateValue(be.LeftExpression, out var immediateLeft)
                 ? immediateLeft
                 : await EvaluateToTypedAsync(be.LeftExpression, visitor).ConfigureAwait(false);
 
-            rv = TryGetImmediateValue(be.RightExpression, out var immediateRight)
+            rv = TypedEvaluationHelper.TryGetImmediateValue(be.RightExpression, out var immediateRight)
                 ? immediateRight
                 : await EvaluateToTypedAsync(be.RightExpression, visitor).ConfigureAwait(false);
         }
@@ -86,7 +91,7 @@ internal static class TypedAsyncEvaluationHelper
     {
         RuntimeHelpers.EnsureSufficientExecutionStack();
 
-        var operand = TryGetImmediateValue(ue.Expression, out var immediate)
+        var operand = TypedEvaluationHelper.TryGetImmediateValue(ue.Expression, out var immediate)
             ? immediate
             : await EvaluateToTypedAsync(ue.Expression, visitor).ConfigureAwait(false);
 
@@ -100,7 +105,7 @@ internal static class TypedAsyncEvaluationHelper
         RuntimeHelpers.EnsureSufficientExecutionStack();
 
         var cultureInfo = visitor.CultureInfo;
-        var condition = TryGetImmediateValue(te.LeftExpression, out var immediateCond)
+        var condition = TypedEvaluationHelper.TryGetImmediateValue(te.LeftExpression, out var immediateCond)
             ? immediateCond
             : await EvaluateToTypedAsync(te.LeftExpression, visitor).ConfigureAwait(false);
 
@@ -109,26 +114,13 @@ internal static class TypedAsyncEvaluationHelper
 
         if (truth)
         {
-            return TryGetImmediateValue(te.MiddleExpression, out var immediateMiddle)
+            return TypedEvaluationHelper.TryGetImmediateValue(te.MiddleExpression, out var immediateMiddle)
                 ? immediateMiddle
                 : await EvaluateToTypedAsync(te.MiddleExpression, visitor).ConfigureAwait(false);
         }
 
-        return TryGetImmediateValue(te.RightExpression, out var immediateRight)
+        return TypedEvaluationHelper.TryGetImmediateValue(te.RightExpression, out var immediateRight)
             ? immediateRight
             : await EvaluateToTypedAsync(te.RightExpression, visitor).ConfigureAwait(false);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool TryGetImmediateValue(LogicalExpression expr, out EvaluationValue value)
-    {
-        if (expr is ValueExpression ve)
-        {
-            value = EvaluationValue.FromObject(ve.Value);
-            return true;
-        }
-
-        value = default;
-        return false;
     }
 }
