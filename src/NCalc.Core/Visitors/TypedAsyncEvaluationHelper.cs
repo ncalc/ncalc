@@ -12,7 +12,8 @@ internal static class TypedAsyncEvaluationHelper
         return expr switch
         {
             ValueExpression ve => new ValueTask<EvaluationValue>(EvaluationValue.FromObject(ve.Value)),
-            BinaryExpression be => EvaluateBinaryToTypedAsync(be, visitor),
+            BinaryExpression be when TypedEvaluationHelper.IsArithmeticBinary(be.Type) =>
+                EvaluateBinaryToTypedAsync(be, visitor),
             UnaryExpression ue => EvaluateUnaryToTypedAsync(ue, visitor),
             TernaryExpression te => EvaluateTernaryToTypedAsync(te, visitor),
             _ => FallbackAsync(expr, visitor)

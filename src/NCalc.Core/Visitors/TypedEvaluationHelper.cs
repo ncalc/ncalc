@@ -121,7 +121,8 @@ internal static class TypedEvaluationHelper
         return expr switch
         {
             ValueExpression ve => EvaluationValue.FromObject(ve.Value),
-            BinaryExpression be => EvaluateBinaryToTyped(be, visitor),
+            BinaryExpression be when IsArithmeticBinary(be.Type) =>
+                EvaluateBinaryToTyped(be, visitor),
             UnaryExpression ue => EvaluateUnaryToTyped(ue, visitor),
             TernaryExpression te => EvaluateTernaryToTyped(te, visitor),
             _ => EvaluationValue.FromObject(expr.Accept(visitor))
@@ -192,4 +193,9 @@ internal static class TypedEvaluationHelper
             ? immediateRight
             : EvaluateToTyped(te.RightExpression, visitor);
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsArithmeticBinary(BinaryExpressionType type) => type is
+        BinaryExpressionType.Plus or BinaryExpressionType.Minus or
+        BinaryExpressionType.Times or BinaryExpressionType.Div or BinaryExpressionType.Modulo;
 }
