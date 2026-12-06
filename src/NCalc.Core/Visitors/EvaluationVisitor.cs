@@ -17,6 +17,9 @@ public class EvaluationVisitor(
     IEvaluationVisitorFactory? evaluationVisitorFactory = null,
     CancellationToken cancellationToken = default) : ILogicalExpressionVisitor<object?>
 {
+    internal ExpressionEvaluationOptions Options => options;
+    internal CultureInfo CultureInfo => cultureInfo;
+
     protected CancellationToken CancellationToken { get; } = cancellationToken;
     protected IEvaluationVisitorFactory? EvaluationVisitorFactory { get; } = evaluationVisitorFactory;
 
@@ -55,10 +58,8 @@ public class EvaluationVisitor(
         {
             BinaryExpressionType.Plus or BinaryExpressionType.Minus or
             BinaryExpressionType.Times or BinaryExpressionType.Div or
-            BinaryExpressionType.Modulo
-                            => TypedEvaluationHelper.EvaluateBinaryTyped(
-            expression.Type, expression.LeftExpression, expression.RightExpression,
-            this, options, cultureInfo),
+            BinaryExpressionType.Modulo => TypedEvaluationHelper.EvaluateBinaryTyped(
+                expression.Type, expression.LeftExpression, expression.RightExpression, this),
             _ => EvaluateBinaryCore(expression.Type, expression.LeftExpression, expression.RightExpression)
         };
     }
@@ -183,13 +184,13 @@ public class EvaluationVisitor(
                 case BinaryExpression be when context.EvaluateBinaryHandler == null &&
                     be.Type is BinaryExpressionType.Plus or BinaryExpressionType.Minus or
                     BinaryExpressionType.Times or BinaryExpressionType.Div or BinaryExpressionType.Modulo:
-                    return TypedEvaluationHelper.EvaluateBinaryToTyped(be, this, options, cultureInfo);
+                    return TypedEvaluationHelper.EvaluateBinaryToTyped(be, this);
 
                 case UnaryExpression ue:
-                    return TypedEvaluationHelper.EvaluateUnaryToTyped(ue, this, options, cultureInfo);
+                    return TypedEvaluationHelper.EvaluateUnaryToTyped(ue, this);
 
                 case TernaryExpression te:
-                    return TypedEvaluationHelper.EvaluateTernaryToTyped(te, this, options, cultureInfo);
+                    return TypedEvaluationHelper.EvaluateTernaryToTyped(te, this);
             }
         }
 

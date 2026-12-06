@@ -1,20 +1,39 @@
 ﻿using System.Runtime.CompilerServices;
-using NCalc.Visitors;
+using NCalc.Helpers;
 
-namespace NCalc.Helpers;
+namespace NCalc.Visitors;
 
 internal static class TypedEvaluationHelper
 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool TryGetImmediateValue(LogicalExpression expr, out EvaluationValue value)
+    {
+        if (expr is ValueExpression ve)
+        {
+            value = EvaluationValue.FromObject(ve.Value);
+            return true;
+        }
+
+        value = default;
+        return false;
+    }
+
     internal static object? EvaluateBinaryTyped(
         BinaryExpressionType type,
         LogicalExpression left,
         LogicalExpression right,
-        EvaluationVisitor visitor,
-        ExpressionEvaluationOptions options,
-        CultureInfo cultureInfo)
+        EvaluationVisitor visitor)
     {
-        var lv = EvaluateToTyped(left, visitor, options, cultureInfo);
-        var rv = EvaluateToTyped(right, visitor, options, cultureInfo);
+        var options = visitor.Options;
+        var cultureInfo = visitor.CultureInfo;
+
+        var lv = TryGetImmediateValue(left, out var immediateLeft)
+            ? immediateLeft
+            : EvaluateToTyped(left, visitor);
+
+        var rv = TryGetImmediateValue(right, out var immediateRight)
+            ? immediateRight
+            : EvaluateToTyped(right, visitor);
 
         if (ShouldFallbackToLegacyBinary(lv, rv, options))
             return EvaluationVisitorHelper.EvaluateBinary(type, lv.Value, rv.Value, options, cultureInfo);
@@ -95,34 +114,39 @@ internal static class TypedEvaluationHelper
         return EvaluationValue.FromObject(EvaluationHelper.Unary(ue, operand.Value, options, cultureInfo));
     }
 
-    private static EvaluationValue EvaluateToTyped(
-        LogicalExpression expr, EvaluationVisitor visitor,
-        ExpressionEvaluationOptions options, CultureInfo cultureInfo)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static EvaluationValue EvaluateToTyped(LogicalExpression expr, EvaluationVisitor visitor)
     {
-        RuntimeHelpers.EnsureSufficientExecutionStack();
-
         return expr switch
         {
             ValueExpression ve => EvaluationValue.FromObject(ve.Value),
-            BinaryExpression be => EvaluateBinaryToTyped(be, visitor, options, cultureInfo),
-            UnaryExpression ue => EvaluateUnaryToTyped(ue, visitor, options, cultureInfo),
-            TernaryExpression te => EvaluateTernaryToTyped(te, visitor, options, cultureInfo),
+            BinaryExpression be => EvaluateBinaryToTyped(be, visitor),
+            UnaryExpression ue => EvaluateUnaryToTyped(ue, visitor),
+            TernaryExpression te => EvaluateTernaryToTyped(te, visitor),
             _ => EvaluationValue.FromObject(expr.Accept(visitor))
         };
     }
 
-    internal static EvaluationValue EvaluateBinaryToTyped(
-        BinaryExpression be, EvaluationVisitor visitor,
-        ExpressionEvaluationOptions options, CultureInfo cultureInfo)
+    internal static EvaluationValue EvaluateBinaryToTyped(BinaryExpression be, EvaluationVisitor visitor)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         if (be.Type is not (BinaryExpressionType.Plus or BinaryExpressionType.Minus or
             BinaryExpressionType.Times or BinaryExpressionType.Div or BinaryExpressionType.Modulo))
         {
             return EvaluationValue.FromObject(visitor.Visit(be));
         }
 
-        var lv = EvaluateToTyped(be.LeftExpression, visitor, options, cultureInfo);
-        var rv = EvaluateToTyped(be.RightExpression, visitor, options, cultureInfo);
+        var options = visitor.Options;
+        var cultureInfo = visitor.CultureInfo;
+
+        var lv = TryGetImmediateValue(be.LeftExpression, out var immediateLeft)
+            ? immediateLeft
+            : EvaluateToTyped(be.LeftExpression, visitor);
+
+        var rv = TryGetImmediateValue(be.RightExpression, out var immediateRight)
+            ? immediateRight
+            : EvaluateToTyped(be.RightExpression, visitor);
 
         if (ShouldFallbackToLegacyBinary(lv, rv, options))
         {
@@ -133,25 +157,38 @@ internal static class TypedEvaluationHelper
         return Apply(be.Type, lv, rv, options, cultureInfo);
     }
 
-    internal static EvaluationValue EvaluateUnaryToTyped(
-        UnaryExpression ue, EvaluationVisitor visitor,
-        ExpressionEvaluationOptions options, CultureInfo cultureInfo)
+    internal static EvaluationValue EvaluateUnaryToTyped(UnaryExpression ue, EvaluationVisitor visitor)
     {
-        var operand = EvaluateToTyped(ue.Expression, visitor, options, cultureInfo);
-        return ApplyUnary(ue, operand, options, cultureInfo);
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
+        var operand = TryGetImmediateValue(ue.Expression, out var immediate)
+            ? immediate
+            : EvaluateToTyped(ue.Expression, visitor);
+
+        return ApplyUnary(ue, operand, visitor.Options, visitor.CultureInfo);
     }
 
-    internal static EvaluationValue EvaluateTernaryToTyped(
-        TernaryExpression te, EvaluationVisitor visitor,
-        ExpressionEvaluationOptions options, CultureInfo cultureInfo)
+    internal static EvaluationValue EvaluateTernaryToTyped(TernaryExpression te, EvaluationVisitor visitor)
     {
-        var condition = EvaluateToTyped(te.LeftExpression, visitor, options, cultureInfo);
-        var truth = condition.TryGetValue(out bool b)
-            ? b
-            : Convert.ToBoolean(condition.Value, cultureInfo);
+        RuntimeHelpers.EnsureSufficientExecutionStack();
 
-        return truth
-            ? EvaluateToTyped(te.MiddleExpression, visitor, options, cultureInfo)
-            : EvaluateToTyped(te.RightExpression, visitor, options, cultureInfo);
+        var cultureInfo = visitor.CultureInfo;
+        var condition = TryGetImmediateValue(te.LeftExpression, out var immediateCond)
+            ? immediateCond
+            : EvaluateToTyped(te.LeftExpression, visitor);
+
+        var truth = condition.TryGetValue(out bool b)
+            ? b : Convert.ToBoolean(condition.Value, cultureInfo);
+
+        if (truth)
+        {
+            return TryGetImmediateValue(te.MiddleExpression, out var immediateMiddle)
+                ? immediateMiddle
+                : EvaluateToTyped(te.MiddleExpression, visitor);
+        }
+
+        return TryGetImmediateValue(te.RightExpression, out var immediateRight)
+            ? immediateRight
+            : EvaluateToTyped(te.RightExpression, visitor);
     }
 }

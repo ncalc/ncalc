@@ -17,6 +17,9 @@ public class AsyncEvaluationVisitor(
     IEvaluationVisitorFactory? evaluationVisitorFactory = null,
     CancellationToken cancellationToken = default) : ILogicalExpressionVisitor<Task<object?>>
 {
+    internal ExpressionEvaluationOptions Options => options;
+    internal CultureInfo CultureInfo => cultureInfo;
+
     protected CancellationToken CancellationToken { get; } = cancellationToken;
     protected IEvaluationVisitorFactory? EvaluationVisitorFactory { get; } = evaluationVisitorFactory;
 
@@ -64,7 +67,7 @@ public class AsyncEvaluationVisitor(
             BinaryExpressionType.Modulo
                 => await TypedAsyncEvaluationHelper.EvaluateBinaryTypedAsync(
                     expression.Type, expression.LeftExpression, expression.RightExpression,
-                    this, options, cultureInfo).ConfigureAwait(false),
+                    this).ConfigureAwait(false),
             _ => await EvaluateBinaryCoreAsync(expression.Type, expression.LeftExpression, expression.RightExpression)
         };
     }
@@ -250,13 +253,13 @@ public class AsyncEvaluationVisitor(
                     context.EvaluateBinaryAsyncHandler == null &&
                     be.Type is BinaryExpressionType.Plus or BinaryExpressionType.Minus or
                     BinaryExpressionType.Times or BinaryExpressionType.Div or BinaryExpressionType.Modulo:
-                    return TypedAsyncEvaluationHelper.EvaluateBinaryToTypedAsync(be, this, options, cultureInfo);
+                    return TypedAsyncEvaluationHelper.EvaluateBinaryToTypedAsync(be, this);
 
                 case UnaryExpression ue:
-                    return TypedAsyncEvaluationHelper.EvaluateUnaryToTypedAsync(ue, this, options, cultureInfo);
+                    return TypedAsyncEvaluationHelper.EvaluateUnaryToTypedAsync(ue, this);
 
                 case TernaryExpression te:
-                    return TypedAsyncEvaluationHelper.EvaluateTernaryToTypedAsync(te, this, options, cultureInfo);
+                    return TypedAsyncEvaluationHelper.EvaluateTernaryToTypedAsync(te, this);
             }
         }
 
