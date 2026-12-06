@@ -365,7 +365,33 @@ public class Expression
     /// <exception cref="NCalcException">Thrown when there is an error in the expression.</exception>
     public async ValueTask<T?> EvaluateAsync<T>(CancellationToken cancellationToken = default)
     {
-        return CastResult<T>(await EvaluateAsync(cancellationToken).ConfigureAwait(false), CultureInfo);
+        LogicalExpression ??= GetLogicalExpression(cancellationToken);
+
+        if (Error is not null)
+            throw Error;
+
+        if (EvaluationOptions.IterateParameters)
+            return CastResult<T>(await IterateParametersAsync(cancellationToken).ConfigureAwait(false), CultureInfo);
+
+        if (LogicalExpression is null)
+            return default;
+
+        EvaluationValue result;
+        try
+        {
+            var visitor = CreateAsyncEvaluationVisitor(Context, cancellationToken);
+            result = await visitor.EvaluateTypedAsync(LogicalExpression).ConfigureAwait(false);
+        }
+        catch (InvalidCastException exception)
+        {
+            throw new NCalcEvaluationException("Error evaluating expression.", exception);
+        }
+        catch (InsufficientExecutionStackException exception)
+        {
+            throw new NCalcEvaluationException("The expression is nested too deeply to evaluate.", exception);
+        }
+
+        return TypedEvaluationHelper.CastResult<T>(result, CultureInfo);
     }
 
     internal static T? CastResult<T>(object? result, CultureInfo cultureInfo)
