@@ -294,7 +294,33 @@ public class Expression
     /// <exception cref="NCalcException">Thrown when there is an error in the expression.</exception>
     public T? Evaluate<T>(CancellationToken cancellationToken = default)
     {
-        return CastResult<T>(Evaluate(cancellationToken), CultureInfo);
+        LogicalExpression ??= GetLogicalExpression(cancellationToken);
+
+        if (Error is not null)
+            throw Error;
+
+        if (EvaluationOptions.IterateParameters)
+            return CastResult<T>(IterateParameters(cancellationToken), CultureInfo);
+
+        if (LogicalExpression is null)
+            return default;
+
+        EvaluationValue result;
+        try
+        {
+            var visitor = CreateEvaluationVisitor(Context, cancellationToken);
+            result = visitor.EvaluateTyped(LogicalExpression);
+        }
+        catch (InvalidCastException exception)
+        {
+            throw new NCalcEvaluationException("Error evaluating expression.", exception);
+        }
+        catch (InsufficientExecutionStackException exception)
+        {
+            throw new NCalcEvaluationException("The expression is nested too deeply to evaluate.", exception);
+        }
+
+        return TypedEvaluationHelper.CastResult<T>(result, CultureInfo);
     }
 
     /// <summary>
@@ -342,7 +368,7 @@ public class Expression
         return CastResult<T>(await EvaluateAsync(cancellationToken).ConfigureAwait(false), CultureInfo);
     }
 
-    private static T? CastResult<T>(object? result, CultureInfo cultureInfo)
+    internal static T? CastResult<T>(object? result, CultureInfo cultureInfo)
     {
         if (result is null)
             return default;

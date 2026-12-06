@@ -1,7 +1,7 @@
 ﻿using System.Runtime.CompilerServices;
-using NCalc.Helpers;
+using NCalc.Visitors;
 
-namespace NCalc.Visitors;
+namespace NCalc.Helpers;
 
 internal static class TypedEvaluationHelper
 {
@@ -56,7 +56,7 @@ internal static class TypedEvaluationHelper
         };
     }
 
-    private static EvaluationValue EvaluateBinaryToTyped(
+    internal static EvaluationValue EvaluateBinaryToTyped(
         BinaryExpression be, EvaluationVisitor visitor,
         ExpressionEvaluationOptions options, CultureInfo cultureInfo)
     {
@@ -81,7 +81,7 @@ internal static class TypedEvaluationHelper
         return Apply(be.Type, lv, rv, options, cultureInfo);
     }
 
-    private static EvaluationValue EvaluateUnaryToTyped(
+    internal static EvaluationValue EvaluateUnaryToTyped(
         UnaryExpression ue, EvaluationVisitor visitor,
         ExpressionEvaluationOptions options, CultureInfo cultureInfo)
     {
@@ -105,7 +105,7 @@ internal static class TypedEvaluationHelper
         return EvaluationValue.FromObject(EvaluationHelper.Unary(ue, operand.Value, options, cultureInfo));
     }
 
-    private static EvaluationValue EvaluateTernaryToTyped(
+    internal static EvaluationValue EvaluateTernaryToTyped(
         TernaryExpression te, EvaluationVisitor visitor,
         ExpressionEvaluationOptions options, CultureInfo cultureInfo)
     {
@@ -117,5 +117,37 @@ internal static class TypedEvaluationHelper
         return truth
             ? EvaluateToTyped(te.MiddleExpression, visitor, options, cultureInfo)
             : EvaluateToTyped(te.RightExpression, visitor, options, cultureInfo);
+    }
+
+    internal static T? CastResult<T>(in EvaluationValue result, CultureInfo cultureInfo)
+    {
+        if (!result.HasValue)
+            return default;
+
+        if (typeof(T) == typeof(double) && result.TryGetValue(out double d))
+            return Unsafe.As<double, T>(ref d);
+
+        if (typeof(T) == typeof(int) && result.TryGetValue(out int i))
+            return Unsafe.As<int, T>(ref i);
+
+        if (typeof(T) == typeof(bool) && result.TryGetValue(out bool b))
+            return Unsafe.As<bool, T>(ref b);
+
+        if (typeof(T) == typeof(decimal) && result.TryGetValue(out decimal m))
+            return Unsafe.As<decimal, T>(ref m);
+
+        if (typeof(T) == typeof(long) && result.TryGetValue(out long l))
+            return Unsafe.As<long, T>(ref l);
+
+        if (typeof(T) == typeof(float) && result.TryGetValue(out float f))
+            return Unsafe.As<float, T>(ref f);
+
+        if (typeof(T) == typeof(short) && result.TryGetValue(out short s))
+            return Unsafe.As<short, T>(ref s);
+
+        if (typeof(T) == typeof(byte) && result.TryGetValue(out byte by))
+            return Unsafe.As<byte, T>(ref by);
+
+        return Expression.CastResult<T>(result.Value, cultureInfo);
     }
 }
