@@ -4,54 +4,6 @@ namespace NCalc.Visitors;
 
 internal static class TypedAsyncEvaluationHelper
 {
-    internal static async ValueTask<object?> EvaluateBinaryTypedAsync(
-        BinaryExpressionType type,
-        LogicalExpression left,
-        LogicalExpression right,
-        AsyncEvaluationVisitor visitor)
-    {
-        var options = visitor.Options;
-        var cultureInfo = visitor.CultureInfo;
-
-        EvaluationValue lv, rv;
-        if (options.ConcurrentAsyncEvaluation)
-        {
-            var leftTask = EvaluateToTypedAsync(left, visitor);
-            var rightTask = EvaluateToTypedAsync(right, visitor);
-
-            if (leftTask.IsCompletedSuccessfully && rightTask.IsCompletedSuccessfully)
-            {
-                lv = leftTask.Result;
-                rv = rightTask.Result;
-            }
-            else
-            {
-                var leftAsTask = leftTask.AsTask();
-                var rightAsTask = rightTask.AsTask();
-
-                await Task.WhenAll(leftAsTask, rightAsTask).ConfigureAwait(false);
-
-                lv = leftAsTask.Result;
-                rv = rightAsTask.Result;
-            }
-        }
-        else
-        {
-            lv = TryGetImmediateValue(left, out var immediateLeft)
-                ? immediateLeft
-                : await EvaluateToTypedAsync(left, visitor).ConfigureAwait(false);
-
-            rv = TryGetImmediateValue(right, out var immediateRight)
-                ? immediateRight
-                : await EvaluateToTypedAsync(right, visitor).ConfigureAwait(false);
-        }
-
-        if (TypedEvaluationHelper.ShouldFallbackToLegacyBinary(lv, rv, options))
-            return EvaluationVisitorHelper.EvaluateBinary(type, lv.Value, rv.Value, options, cultureInfo);
-
-        return TypedEvaluationHelper.Apply(type, lv, rv, options, cultureInfo).Value;
-    }
-
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ValueTask<EvaluationValue> EvaluateToTypedAsync(
         LogicalExpression expr,

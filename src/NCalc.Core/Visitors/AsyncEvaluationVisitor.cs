@@ -65,9 +65,7 @@ public class AsyncEvaluationVisitor(
             BinaryExpressionType.Plus or BinaryExpressionType.Minus or
             BinaryExpressionType.Times or BinaryExpressionType.Div or
             BinaryExpressionType.Modulo
-                => await TypedAsyncEvaluationHelper.EvaluateBinaryTypedAsync(
-                    expression.Type, expression.LeftExpression, expression.RightExpression,
-                    this).ConfigureAwait(false),
+                => (await TypedAsyncEvaluationHelper.EvaluateBinaryToTypedAsync(expression, this).ConfigureAwait(false)).Value,
             _ => await EvaluateBinaryCoreAsync(expression.Type, expression.LeftExpression, expression.RightExpression)
         };
     }

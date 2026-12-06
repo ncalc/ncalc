@@ -58,8 +58,7 @@ public class EvaluationVisitor(
         {
             BinaryExpressionType.Plus or BinaryExpressionType.Minus or
             BinaryExpressionType.Times or BinaryExpressionType.Div or
-            BinaryExpressionType.Modulo => TypedEvaluationHelper.EvaluateBinaryTyped(
-                expression.Type, expression.LeftExpression, expression.RightExpression, this),
+            BinaryExpressionType.Modulo => TypedEvaluationHelper.EvaluateBinaryToTyped(expression, this).Value,
             _ => EvaluateBinaryCore(expression.Type, expression.LeftExpression, expression.RightExpression)
         };
     }

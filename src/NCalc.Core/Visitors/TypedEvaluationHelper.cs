@@ -18,29 +18,6 @@ internal static class TypedEvaluationHelper
         return false;
     }
 
-    internal static object? EvaluateBinaryTyped(
-        BinaryExpressionType type,
-        LogicalExpression left,
-        LogicalExpression right,
-        EvaluationVisitor visitor)
-    {
-        var options = visitor.Options;
-        var cultureInfo = visitor.CultureInfo;
-
-        var lv = TryGetImmediateValue(left, out var immediateLeft)
-            ? immediateLeft
-            : EvaluateToTyped(left, visitor);
-
-        var rv = TryGetImmediateValue(right, out var immediateRight)
-            ? immediateRight
-            : EvaluateToTyped(right, visitor);
-
-        if (ShouldFallbackToLegacyBinary(lv, rv, options))
-            return EvaluationVisitorHelper.EvaluateBinary(type, lv.Value, rv.Value, options, cultureInfo);
-
-        return Apply(type, lv, rv, options, cultureInfo).Value;
-    }
-
     internal static T? CastResult<T>(in EvaluationValue result, CultureInfo cultureInfo)
     {
         if (!result.HasValue)
