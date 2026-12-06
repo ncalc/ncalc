@@ -48,6 +48,7 @@ public sealed class EvaluationValueGenerator : IIncrementalGenerator
         sb.AppendLine();
         sb.AppendLine("using System;");
         sb.AppendLine("using System.Runtime.CompilerServices;");
+        sb.AppendLine("using NCalc.Helpers;");
         sb.AppendLine();
         sb.AppendLine("namespace NCalc;");
         sb.AppendLine();
@@ -185,7 +186,10 @@ public sealed class EvaluationValueGenerator : IIncrementalGenerator
         sb.AppendLine("    {");
         sb.AppendLine("        Kind.None => null,");
         foreach (var c in cases)
-            sb.AppendLine($"        Kind.{c.EnumName} => {c.ReadExpr},");
+        {
+            var readExpr = c.Keyword == "bool" ? "BoxedValues.Box(_bits != 0)" : c.ReadExpr;
+            sb.AppendLine($"        Kind.{c.EnumName} => {readExpr},");
+        }
         sb.AppendLine("        Kind.Array => _reference,");
         sb.AppendLine("        Kind.Other => _reference,");
         sb.AppendLine("        _ => null");
@@ -218,8 +222,13 @@ public sealed class EvaluationValueGenerator : IIncrementalGenerator
             }
             else
             {
-                sb.AppendLine($"        value = {c.ReadExpr};");
-                sb.AppendLine($"        return _kind == Kind.{c.EnumName};");
+                sb.AppendLine($"        if (_kind == Kind.{c.EnumName})");
+                sb.AppendLine("        {");
+                sb.AppendLine($"            value = {c.ReadExpr};");
+                sb.AppendLine("            return true;");
+                sb.AppendLine("        }");
+                sb.AppendLine("        value = default;");
+                sb.AppendLine("        return false;");
             }
             sb.AppendLine("    }");
             sb.AppendLine();
