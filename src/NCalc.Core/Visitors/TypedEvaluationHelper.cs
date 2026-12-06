@@ -47,6 +47,30 @@ internal static class TypedEvaluationHelper
         if (typeof(T) == typeof(byte) && result.TryGetValue(out byte by))
             return Unsafe.As<byte, T>(ref by);
 
+        if (typeof(T) == typeof(uint) && result.TryGetValue(out uint ui))
+            return Unsafe.As<uint, T>(ref ui);
+
+        if (typeof(T) == typeof(ulong) && result.TryGetValue(out ulong ul))
+            return Unsafe.As<ulong, T>(ref ul);
+
+        if (typeof(T) == typeof(sbyte) && result.TryGetValue(out sbyte sb))
+            return Unsafe.As<sbyte, T>(ref sb);
+
+        if (typeof(T) == typeof(char) && result.TryGetValue(out char ch))
+            return Unsafe.As<char, T>(ref ch);
+
+        if (typeof(T) == typeof(DateTime) && result.TryGetValue(out DateTime dt))
+            return Unsafe.As<DateTime, T>(ref dt);
+
+        if (typeof(T) == typeof(TimeSpan) && result.TryGetValue(out TimeSpan ts))
+            return Unsafe.As<TimeSpan, T>(ref ts);
+
+        if (typeof(T) == typeof(Guid) && result.TryGetValue(out Guid guid))
+            return Unsafe.As<Guid, T>(ref guid);
+
+        if (typeof(T) == typeof(string) && result.TryGetValue(out string str))
+            return Unsafe.As<string, T>(ref str);
+
         return Expression.CastResult<T>(result.Value, cultureInfo);
     }
 
