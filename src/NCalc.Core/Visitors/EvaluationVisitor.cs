@@ -171,33 +171,6 @@ public class EvaluationVisitor(
         context.EvaluateBinaryHandler?.Invoke(args);
     }
 
-    internal EvaluationValue EvaluateTyped(LogicalExpression expression)
-    {
-        RuntimeHelpers.EnsureSufficientExecutionStack();
-
-        if (GetType() == typeof(EvaluationVisitor))
-        {
-            switch (expression)
-            {
-                case ValueExpression ve:
-                    return EvaluationValue.FromObject(ve.Value);
-
-                case BinaryExpression be when context.EvaluateBinaryHandler == null &&
-                    be.Type is BinaryExpressionType.Plus or BinaryExpressionType.Minus or
-                    BinaryExpressionType.Times or BinaryExpressionType.Div or BinaryExpressionType.Modulo:
-                    return TypedEvaluationHelper.EvaluateBinaryToTyped(be, this);
-
-                case UnaryExpression ue:
-                    return TypedEvaluationHelper.EvaluateUnaryToTyped(ue, this);
-
-                case TernaryExpression te:
-                    return TypedEvaluationHelper.EvaluateTernaryToTyped(te, this);
-            }
-        }
-
-        return EvaluationValue.FromObject(expression.Accept(this));
-    }
-
     private object? GetIdentifierValue(Identifier identifier)
     {
         var identifierName = identifier.Name;

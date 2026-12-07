@@ -116,7 +116,7 @@ internal static class TypedEvaluationHelper
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static EvaluationValue EvaluateToTyped(LogicalExpression expr, EvaluationVisitor visitor)
+    internal static EvaluationValue EvaluateToTyped(LogicalExpression expr, EvaluationVisitor visitor)
     {
         if (visitor.CanUseFastPath)
         {
@@ -136,8 +136,6 @@ internal static class TypedEvaluationHelper
 
     internal static EvaluationValue EvaluateBinaryToTyped(BinaryExpression be, EvaluationVisitor visitor)
     {
-        RuntimeHelpers.EnsureSufficientExecutionStack();
-
         if (be.Type is not (BinaryExpressionType.Plus or BinaryExpressionType.Minus or
             BinaryExpressionType.Times or BinaryExpressionType.Div or BinaryExpressionType.Modulo))
         {

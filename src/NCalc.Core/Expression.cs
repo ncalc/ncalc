@@ -309,7 +309,7 @@ public class Expression
         try
         {
             var visitor = CreateEvaluationVisitor(Context, cancellationToken);
-            result = visitor.EvaluateTyped(LogicalExpression);
+            result = TypedEvaluationHelper.EvaluateToTyped(LogicalExpression, visitor);
         }
         catch (InvalidCastException exception)
         {
