@@ -5,7 +5,7 @@ namespace NCalc.Visitors;
 internal static class TypedAsyncEvaluationHelper
 {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ValueTask<EvaluationValue> EvaluateToTypedAsync(
+    internal static ValueTask<EvaluationValue> EvaluateToTypedAsync(
         LogicalExpression expr,
         AsyncEvaluationVisitor visitor)
     {

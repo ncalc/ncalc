@@ -380,7 +380,8 @@ public class Expression
         try
         {
             var visitor = CreateAsyncEvaluationVisitor(Context, cancellationToken);
-            result = await visitor.EvaluateTypedAsync(LogicalExpression).ConfigureAwait(false);
+            result = await TypedAsyncEvaluationHelper.EvaluateToTypedAsync(LogicalExpression, visitor)
+                .ConfigureAwait(false);
         }
         catch (InvalidCastException exception)
         {

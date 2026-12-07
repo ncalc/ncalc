@@ -239,38 +239,6 @@ public class AsyncEvaluationVisitor(
         return expression.Accept(this);
     }
 
-    internal ValueTask<EvaluationValue> EvaluateTypedAsync(LogicalExpression expression)
-    {
-        RuntimeHelpers.EnsureSufficientExecutionStack();
-
-        if (GetType() == typeof(AsyncEvaluationVisitor))
-        {
-            switch (expression)
-            {
-                case ValueExpression ve:
-                    return new ValueTask<EvaluationValue>(EvaluationValue.FromObject(ve.Value));
-
-                case BinaryExpression be when
-                    context.EvaluateBinaryHandler == null &&
-                    context.EvaluateBinaryAsyncHandler == null &&
-                    be.Type is BinaryExpressionType.Plus or BinaryExpressionType.Minus or
-                    BinaryExpressionType.Times or BinaryExpressionType.Div or BinaryExpressionType.Modulo:
-                    return TypedAsyncEvaluationHelper.EvaluateBinaryToTypedAsync(be, this);
-
-                case UnaryExpression ue:
-                    return TypedAsyncEvaluationHelper.EvaluateUnaryToTypedAsync(ue, this);
-
-                case TernaryExpression te:
-                    return TypedAsyncEvaluationHelper.EvaluateTernaryToTypedAsync(te, this);
-            }
-        }
-
-        return FallbackAsync(expression);
-
-        async ValueTask<EvaluationValue> FallbackAsync(LogicalExpression expr)
-            => EvaluationValue.FromObject(await expr.Accept(this).ConfigureAwait(false));
-    }
-
     private async Task<object?> GetIdentifierValueAsync(Identifier identifier)
     {
         var identifierName = identifier.Name;
