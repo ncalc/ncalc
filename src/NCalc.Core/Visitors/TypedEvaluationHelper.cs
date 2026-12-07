@@ -136,6 +136,8 @@ internal static class TypedEvaluationHelper
 
     internal static EvaluationValue EvaluateBinaryToTyped(BinaryExpression be, EvaluationVisitor visitor)
     {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         if (be.Type is not (BinaryExpressionType.Plus or BinaryExpressionType.Minus or
             BinaryExpressionType.Times or BinaryExpressionType.Div or BinaryExpressionType.Modulo))
         {
