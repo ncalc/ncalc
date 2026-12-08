@@ -56,7 +56,7 @@ public sealed class EvaluationValueGenerator : IIncrementalGenerator
         sb.AppendLine("/// Non-boxing union of the value types NCalc can produce");
         sb.AppendLine("/// </summary>");
         sb.AppendLine("[Union]");
-        sb.AppendLine("public readonly partial struct EvaluationValue : IUnion");
+        sb.AppendLine("internal readonly partial struct EvaluationValue : IUnion");
         sb.AppendLine("{");
 
         GenerateKindEnum(sb, cases);
