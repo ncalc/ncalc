@@ -620,4 +620,28 @@ public class MathsTests
 
         await Assert.That(Convert.ToDouble(result)).IsEqualTo(expected);
     }
+
+    [Test]
+    [Arguments(5, 1.5f, 6.5f)]
+    [Arguments(1.5f, 5, 6.5f)]
+    [Arguments(5L, 1.5f, 6.5f)]
+    [Arguments(1.5f, 5L, 6.5f)]
+    [Arguments(5UL, 1.5f, 6.5f)]
+    [Arguments(1.5f, 5UL, 6.5f)]
+    [Arguments(5, 1.5d, 6.5d)]
+    [Arguments(1.5d, 5, 6.5d)]
+    [Arguments(5L, 1.5d, 6.5d)]
+    [Arguments(1.5d, 5L, 6.5d)]
+    [Arguments(5UL, 1.5d, 6.5d)]
+    [Arguments(1.5d, 5UL, 6.5d)]
+    public async Task ShouldHaveConsistentBehaviour(object a, object b, object expected)
+    {
+        var e = new Expression("a + b", CultureInfo.InvariantCulture);
+        e.Parameters["a"] = a;
+        e.Parameters["b"] = b;
+
+        var res = e.Evaluate(CancellationToken.None);
+        await Assert.That(res).IsEqualTo(expected)
+            .Because($"a: {a} ({a.GetType().Name}), b: {b} ({b.GetType().Name}), expected: {expected} ({expected.GetType().Name}), actual: {res} ({res?.GetType().Name})"); ;
+    }
 }
