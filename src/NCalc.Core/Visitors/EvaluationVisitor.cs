@@ -17,6 +17,11 @@ public class EvaluationVisitor(
     IEvaluationVisitorFactory? evaluationVisitorFactory = null,
     CancellationToken cancellationToken = default) : ILogicalExpressionVisitor<object?>
 {
+    internal ExpressionEvaluationOptions Options => options;
+    internal CultureInfo CultureInfo => cultureInfo;
+    internal bool CanUseFastPath =>
+        context.EvaluateBinaryHandler == null && GetType() == typeof(EvaluationVisitor);
+
     protected CancellationToken CancellationToken { get; } = cancellationToken;
     protected IEvaluationVisitorFactory? EvaluationVisitorFactory { get; } = evaluationVisitorFactory;
 
@@ -51,7 +56,13 @@ public class EvaluationVisitor(
             return EvaluateBinaryCore(expression.Type, binaryEventArgs);
         }
 
-        return EvaluateBinaryCore(expression.Type, expression.LeftExpression, expression.RightExpression);
+        return expression.Type switch
+        {
+            BinaryExpressionType.Plus or BinaryExpressionType.Minus or
+            BinaryExpressionType.Times or BinaryExpressionType.Div or
+            BinaryExpressionType.Modulo => TypedEvaluationHelper.EvaluateBinaryToTyped(expression, this).Value,
+            _ => EvaluateBinaryCore(expression.Type, expression.LeftExpression, expression.RightExpression)
+        };
     }
 
     private object? EvaluateBinaryCore(BinaryExpressionType type, BinaryEventArgs args)
@@ -61,7 +72,7 @@ public class EvaluationVisitor(
             BinaryExpressionType.And => BoxedValues.Box(Convert.ToBoolean(args.LeftValue(), cultureInfo) && Convert.ToBoolean(args.RightValue(), cultureInfo)),
             BinaryExpressionType.Or => BoxedValues.Box(Convert.ToBoolean(args.LeftValue(), cultureInfo) || Convert.ToBoolean(args.RightValue(), cultureInfo)),
             BinaryExpressionType.Coalesce => args.LeftValue() ?? args.RightValue(),
-                _ => EvaluationVisitorHelper.EvaluateBinary(type, args.LeftValue(), args.RightValue(), options, cultureInfo)
+            _ => EvaluationVisitorHelper.EvaluateBinary(type, args.LeftValue(), args.RightValue(), options, cultureInfo)
         };
     }
 
@@ -72,7 +83,7 @@ public class EvaluationVisitor(
             BinaryExpressionType.And => BoxedValues.Box(Convert.ToBoolean(left.Accept(this), cultureInfo) && Convert.ToBoolean(right.Accept(this), cultureInfo)),
             BinaryExpressionType.Or => BoxedValues.Box(Convert.ToBoolean(left.Accept(this), cultureInfo) || Convert.ToBoolean(right.Accept(this), cultureInfo)),
             BinaryExpressionType.Coalesce => left.Accept(this) ?? right.Accept(this),
-                _ => EvaluationVisitorHelper.EvaluateBinary(type, left.Accept(this), right.Accept(this), options, cultureInfo)
+            _ => EvaluationVisitorHelper.EvaluateBinary(type, left.Accept(this), right.Accept(this), options, cultureInfo)
         };
     }
 
