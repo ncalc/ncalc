@@ -161,7 +161,19 @@ public static class MathHelper
         if (typeInfoA.BitSize == 0 || typeInfoB.BitSize == 0)
             return TypeCode.Empty;
 
-        if ((typeInfoA.IsFloatingPoint && !typeInfoB.IsFloatingPoint) || typeInfoA.BitSize > typeInfoB.BitSize)
+        if (typeInfoA.IsFloatingPoint && !typeInfoB.IsFloatingPoint)
+        {
+            b = Convert.ChangeType(b, typeCodeA, cultureInfo);
+            return typeCodeA;
+        }
+
+        if (typeInfoB.IsFloatingPoint && !typeInfoA.IsFloatingPoint)
+        {
+            a = Convert.ChangeType(a, typeCodeB, cultureInfo);
+            return typeCodeB;
+        }
+
+        if (typeInfoA.BitSize > typeInfoB.BitSize)
         {
             b = Convert.ChangeType(b, typeCodeA, cultureInfo);
             return typeCodeA;
