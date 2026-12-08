@@ -1,3 +1,8 @@
+# 7.7.0
+
+## What's Changed
+* Fix incosistent MathHelper behaviour with mixed floating-point and non-floating-point operations by @Bykiev in https://github.com/ncalc/ncalc/pull/668
+
 # 7.6.0
 
 ## What's Changed

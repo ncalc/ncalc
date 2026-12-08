@@ -16,3 +16,7 @@ Write unit tests for our features that are not covered by tests yet. We use XUni
 
 ## Fixes
 Found any bugs? Open an issue for us to analyze or develop your fix, it will be greatly appreciated as we use NCalc on several production systems.
+
+## LLM Disclosure
+
+We know LLMs are part of our everyday work, and that's perfectly fine. We just ask that you be transparent and disclose their use when applicable. Please just don't ask Claude or your favorite LLM to create a PR, think and try explain yourself what you need to achieve.
