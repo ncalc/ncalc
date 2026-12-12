@@ -299,19 +299,19 @@ public class Expression
         if (Error is not null)
             throw Error;
 
-        if (EvaluationOptions.IterateParameters)
-            return CastResult<T>(IterateParameters(cancellationToken), CultureInfo);
-
-        if (LogicalExpression is null)
-            return default;
-
         EvaluationValue result;
         try
         {
+            if (EvaluationOptions.IterateParameters)
+                return CastResult<T>(IterateParameters(cancellationToken), CultureInfo);
+
+            if (LogicalExpression is null)
+                return default;
+
             var visitor = CreateEvaluationVisitor(Context, cancellationToken);
             result = TypedEvaluationHelper.EvaluateToTyped(LogicalExpression, visitor);
         }
-        catch (InvalidCastException exception)
+        catch (InvalidCastException exception) when (exception is not NCalcCastException)
         {
             throw new NCalcEvaluationException("Error evaluating expression.", exception);
         }
@@ -370,20 +370,21 @@ public class Expression
         if (Error is not null)
             throw Error;
 
-        if (EvaluationOptions.IterateParameters)
-            return CastResult<T>(await IterateParametersAsync(cancellationToken).ConfigureAwait(false), CultureInfo);
-
-        if (LogicalExpression is null)
-            return default;
-
         EvaluationValue result;
+
         try
         {
+            if (EvaluationOptions.IterateParameters)
+                return CastResult<T>(await IterateParametersAsync(cancellationToken).ConfigureAwait(false), CultureInfo);
+
+            if (LogicalExpression is null)
+                return default;
+
             var visitor = CreateAsyncEvaluationVisitor(Context, cancellationToken);
             result = await TypedAsyncEvaluationHelper.EvaluateToTypedAsync(LogicalExpression, visitor)
                 .ConfigureAwait(false);
         }
-        catch (InvalidCastException exception)
+        catch (InvalidCastException exception) when (exception is not NCalcCastException)
         {
             throw new NCalcEvaluationException("Error evaluating expression.", exception);
         }
