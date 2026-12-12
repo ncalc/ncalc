@@ -269,6 +269,7 @@ public sealed class EvaluationValueGenerator : IIncrementalGenerator
     {
         sb.AppendLine("    public bool TryGetValue<T>(out T value)");
         sb.AppendLine("    {");
+
         foreach (var c in cases)
         {
             sb.AppendLine($"        if (typeof(T) == typeof({c.Keyword}) && TryGetValue(out {c.Keyword} v_{c.EnumName}))");
@@ -276,7 +277,18 @@ public sealed class EvaluationValueGenerator : IIncrementalGenerator
             sb.AppendLine($"            value = Unsafe.As<{c.Keyword}, T>(ref v_{c.EnumName});");
             sb.AppendLine("            return true;");
             sb.AppendLine("        }");
+
+            if (c.Keyword != "string")
+            {
+                sb.AppendLine($"        if (typeof(T) == typeof({c.Keyword}?) && TryGetValue(out {c.Keyword} vn_{c.EnumName}))");
+                sb.AppendLine("        {");
+                sb.AppendLine($"            {c.Keyword}? nullable_{c.EnumName} = vn_{c.EnumName};");
+                sb.AppendLine($"            value = Unsafe.As<{c.Keyword}?, T>(ref nullable_{c.EnumName});");
+                sb.AppendLine("            return true;");
+                sb.AppendLine("        }");
+            }
         }
+
         sb.AppendLine("        value = default!;");
         sb.AppendLine("        return false;");
         sb.AppendLine("    }");
