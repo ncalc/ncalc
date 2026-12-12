@@ -66,6 +66,7 @@ public sealed class EvaluationValueGenerator : IIncrementalGenerator
         GenerateValueProperty(sb, cases);
         GenerateHasValue(sb);
         GenerateTryGetValue(sb, cases);
+        GenerateGenericTryGetValue(sb, cases);
         GenerateFromObject(sb, cases);
         GenerateImplicitConversions(sb);
         GenerateToString(sb);
@@ -262,5 +263,23 @@ public sealed class EvaluationValueGenerator : IIncrementalGenerator
     private static void GenerateToString(StringBuilder sb)
     {
         sb.AppendLine("    public override string ToString() => Value?.ToString() ?? \"null\";");
+    }
+
+    private static void GenerateGenericTryGetValue(StringBuilder sb, List<CaseType> cases)
+    {
+        sb.AppendLine("    public bool TryGetValue<T>(out T value)");
+        sb.AppendLine("    {");
+        foreach (var c in cases)
+        {
+            sb.AppendLine($"        if (typeof(T) == typeof({c.Keyword}) && TryGetValue(out {c.Keyword} v_{c.EnumName}))");
+            sb.AppendLine("        {");
+            sb.AppendLine($"            value = Unsafe.As<{c.Keyword}, T>(ref v_{c.EnumName});");
+            sb.AppendLine("            return true;");
+            sb.AppendLine("        }");
+        }
+        sb.AppendLine("        value = default!;");
+        sb.AppendLine("        return false;");
+        sb.AppendLine("    }");
+        sb.AppendLine();
     }
 }
