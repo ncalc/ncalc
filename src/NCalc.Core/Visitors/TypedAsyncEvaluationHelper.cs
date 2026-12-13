@@ -34,12 +34,6 @@ internal static class TypedAsyncEvaluationHelper
     {
         RuntimeHelpers.EnsureSufficientExecutionStack();
 
-        if (be.Type is not (BinaryExpressionType.Plus or BinaryExpressionType.Minus or
-            BinaryExpressionType.Times or BinaryExpressionType.Div or BinaryExpressionType.Modulo))
-        {
-            return EvaluationValue.FromObject(await visitor.Visit(be).ConfigureAwait(false));
-        }
-
         var options = visitor.Options;
         var cultureInfo = visitor.CultureInfo;
 
