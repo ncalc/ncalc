@@ -256,6 +256,48 @@ public class TypedArithmeticTests
     }
 
     [Test]
+    public async Task Evaluate_Generic_Fallback_When_Type_Differs()
+    {
+        var e = new Expression("1 + 2");
+
+        await Assert.That(e.Evaluate<double>()).IsEqualTo(3.0);
+        await Assert.That(e.Evaluate<long>()).IsEqualTo(3L);
+        await Assert.That(e.Evaluate<decimal>()).IsEqualTo(3m);
+    }
+
+    [Test]
+    public async Task Evaluate_Generic_Nullable_Types()
+    {
+        var eValue = new Expression("1 + 2.5");
+        await Assert.That(eValue.Evaluate<double?>()).IsEqualTo(3.5);
+
+        var eNull = new Expression("x") { Parameters = { ["x"] = null } };
+        await Assert.That(eNull.Evaluate<int?>()).IsNull();
+        await Assert.That(eNull.Evaluate<double?>()).IsNull();
+        await Assert.That(eNull.Evaluate<Guid?>()).IsNull();
+    }
+
+    [Test]
+    public async Task Evaluate_Generic_Reference_And_Large_Types()
+    {
+        var guid = Guid.NewGuid();
+        var date = new DateTime(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
+
+        var eGuid = new Expression("g") { Parameters = { ["g"] = guid } };
+        await Assert.That(eGuid.Evaluate<Guid>()).IsEqualTo(guid);
+        await Assert.That(eGuid.Evaluate<Guid?>()).IsEqualTo(guid);
+
+        var eDate = new Expression("d") { Parameters = { ["d"] = date } };
+        await Assert.That(eDate.Evaluate<DateTime>()).IsEqualTo(date);
+        await Assert.That(eDate.Evaluate<DateTime?>()).IsEqualTo(date);
+
+        var eObj = new Expression("1 + 2.5");
+        var objResult = eObj.Evaluate<object>();
+        await Assert.That(objResult).IsTypeOf<double>();
+        await Assert.That(objResult).IsEqualTo(3.5);
+    }
+
+    [Test]
     [SkipInNativeAot]
     public async Task Serialization_Roundtrip()
     {
