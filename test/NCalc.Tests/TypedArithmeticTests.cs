@@ -298,6 +298,24 @@ public class TypedArithmeticTests
     }
 
     [Test]
+    public async Task EvaluateAsync_Generic_Matches_Untyped()
+    {
+        var e = new Expression("1 - (3 + 2.5) * 4 + f(2)");
+        e.AsyncFunctions["f"] = async args =>
+        {
+            await Task.Yield();
+            var arg = await args.EvaluateAsync(0);
+            return Convert.ToDouble(arg) * 10;
+        };
+
+        var untyped = await e.EvaluateAsync();
+        var typed = await e.EvaluateAsync<double>();
+
+        await Assert.That(typed).IsEqualTo((double)untyped!);
+        await Assert.That(typed).IsEqualTo(-1.0);
+    }
+
+    [Test]
     [SkipInNativeAot]
     public async Task Serialization_Roundtrip()
     {
