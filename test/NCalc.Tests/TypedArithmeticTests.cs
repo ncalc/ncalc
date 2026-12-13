@@ -16,30 +16,51 @@ public class TypedArithmeticTests
     [Arguments("(1 + 2) * 3", 9)]
     public async Task Basic_Arithmetic(string expression, object expected)
     {
-        await Assert.That(new Expression(expression).Evaluate()).IsEqualTo(expected);
+        var e = new Expression(expression);
+
+        var result = e.Evaluate();
+        await Assert.That(result).IsEqualTo(expected);
+
+        var typedResult = e.Evaluate<int>();
+        await Assert.That(typedResult).IsEqualTo((int)result);
     }
 
     [Test]
     public async Task Division_Produces_Double()
     {
-        var result = new Expression("10 / 3").Evaluate();
+        var e = new Expression("10 / 3");
+
+        var result = e.Evaluate();
         await Assert.That(result).IsTypeOf<double>();
-        await Assert.That((double)result!).IsEqualTo(10.0 / 3.0);
+        await Assert.That(result).IsEqualTo(10.0 / 3.0);
+
+        var typedResult = e.Evaluate<double>();
+        await Assert.That(typedResult).IsEqualTo((double)result);
     }
 
     [Test]
     public async Task Mixed_Int_Double_Promotes()
     {
-        var result = new Expression("1 + 2.5").Evaluate();
+        var e = new Expression("1 + 2.5");
+
+        var result = e.Evaluate();
         await Assert.That(result).IsTypeOf<double>();
         await Assert.That(result).IsEqualTo(3.5);
+
+        var typedResult = e.Evaluate<double>();
+        await Assert.That(typedResult).IsEqualTo((double)result);
     }
 
     [Test]
     public async Task Mixed_Int_Long_Produces_Long()
     {
-        var result = new Expression($"1 + {int.MaxValue + 1L}").Evaluate();
+        var e = new Expression($"1 + {int.MaxValue + 1L}");
+
+        var result = e.Evaluate();
         await Assert.That(result).IsTypeOf<long>();
+
+        var typeResult = e.Evaluate<long>();
+        await Assert.That(typeResult).IsEqualTo((long)result);
     }
 
     [Test]
@@ -52,13 +73,17 @@ public class TypedArithmeticTests
                 Math = new MathOptions { OverflowProtection = true }
             }
         });
+
         Assert.Throws<OverflowException>(() => expr.Evaluate());
+        Assert.Throws<OverflowException>(() => expr.Evaluate<int>());
     }
 
     [Test]
     public async Task OverflowProtection_Unchecked_Wraps()
     {
-        await Assert.That(new Expression($"{int.MaxValue} + 1").Evaluate()).IsEqualTo(int.MinValue);
+        var e = new Expression($"{int.MaxValue} + 1");
+        await Assert.That(e.Evaluate()).IsEqualTo(int.MinValue);
+        await Assert.That(e.Evaluate<int>()).IsEqualTo(int.MinValue);
     }
 
     [Test]
@@ -71,9 +96,12 @@ public class TypedArithmeticTests
                 Math = new MathOptions { OverflowProtection = true }
             }
         };
+
         var expr = new Expression("-[x]", config);
         expr.Parameters["x"] = int.MinValue;
+
         Assert.Throws<OverflowException>(() => expr.Evaluate());
+        Assert.Throws<OverflowException>(() => expr.Evaluate<int>());
     }
 
     // ── Semantic guards: the regressions caught in PR #655 review ──
@@ -81,19 +109,28 @@ public class TypedArithmeticTests
     [Test]
     public async Task And_ShortCircuits_RightSide()
     {
-        await Assert.That(new Expression("false and (1/0 > 0)").Evaluate()).IsEqualTo(false);
+        var e = new Expression("false and (1/0 > 0)");
+
+        await Assert.That(e.Evaluate()).IsEqualTo(false);
+        await Assert.That(e.Evaluate<bool>()).IsEqualTo(false);
     }
 
     [Test]
     public async Task Or_ShortCircuits_RightSide()
     {
-        await Assert.That(new Expression("true or (1/0 > 0)").Evaluate()).IsEqualTo(true);
+        var e = new Expression("true or (1/0 > 0)");
+
+        await Assert.That(e.Evaluate()).IsEqualTo(true);
+        await Assert.That(e.Evaluate<bool>()).IsEqualTo(true);
     }
 
     [Test]
     public async Task Coalesce_RightSide_Lazy()
     {
-        await Assert.That(new Expression("1 ?? (1/0)").Evaluate()).IsEqualTo(1);
+        var e = new Expression("1 ?? (1/0)");
+
+        await Assert.That(e.Evaluate()).IsEqualTo(1);
+        await Assert.That(e.Evaluate<int>()).IsEqualTo(1);
     }
 
     [Test]
@@ -102,6 +139,7 @@ public class TypedArithmeticTests
         // (false and ...) must not evaluate 1/0 even though the result feeds arithmetic.
         var expr = new Expression("if(false and (1/0 > 0), 1, 0) + 1");
         await Assert.That(expr.Evaluate()).IsEqualTo(1);
+        await Assert.That(expr.Evaluate<int>()).IsEqualTo(1);
     }
 
     [Test]
@@ -114,7 +152,12 @@ public class TypedArithmeticTests
             called = true;
             args.Result = 999;
         };
+
         await Assert.That(expr.Evaluate()).IsEqualTo(999);
+        await Assert.That(called).IsTrue();
+
+        called = false;
+        await Assert.That(expr.Evaluate<int>()).IsEqualTo(999);
         await Assert.That(called).IsTrue();
     }
 
@@ -136,8 +179,13 @@ public class TypedArithmeticTests
     [Test]
     public async Task String_Concat_Still_Works()
     {
-        await Assert.That(new Expression("'hello' + ' world'", ExpressionOptions.StringConcat).Evaluate())
-            .IsEqualTo("hello world");
+        var e = new Expression("'hello' + ' world'", ExpressionOptions.StringConcat);
+
+        var result = e.Evaluate();
+        await Assert.That(result).IsEqualTo("hello world");
+
+        var typedResult = e.Evaluate<string>();
+        await Assert.That(typedResult).IsEqualTo((string)result);
     }
 
     [Test]
@@ -147,7 +195,9 @@ public class TypedArithmeticTests
         {
             Parameters = { ["x"] = null }
         };
+
         await Assert.That(expr.Evaluate()).IsEqualTo(42);
+        await Assert.That(expr.Evaluate<int>()).IsEqualTo(42);
     }
 
     [Test]
@@ -155,6 +205,7 @@ public class TypedArithmeticTests
     {
         var expr = new Expression("1.1 + 2.2", ExpressionOptions.DecimalAsDefault);
         await Assert.That(expr.Evaluate()).IsEqualTo(3.3m);
+        await Assert.That(expr.Evaluate<decimal>()).IsEqualTo(3.3m);
     }
 
     [Test]
@@ -167,7 +218,10 @@ public class TypedArithmeticTests
                 Math = new MathOptions { AllowBooleanCalculation = true }
             }
         };
-        await Assert.That(new Expression("true + true", config).Evaluate()).IsEqualTo(2);
+
+        var e = new Expression("true + true", config);
+        await Assert.That(e.Evaluate()).IsEqualTo(2);
+        await Assert.That(e.Evaluate<int>()).IsEqualTo(2);
     }
 
     [Test]
@@ -176,6 +230,10 @@ public class TypedArithmeticTests
         await Assert.That(new Expression("1.0 > 0.5").Evaluate()).IsEqualTo(true);
         await Assert.That(new Expression("1.0 < 0.5").Evaluate()).IsEqualTo(false);
         await Assert.That(new Expression("1.0 == 1.0").Evaluate()).IsEqualTo(true);
+
+        await Assert.That(new Expression("1.0 > 0.5").Evaluate<bool>()).IsEqualTo(true);
+        await Assert.That(new Expression("1.0 < 0.5").Evaluate<bool>()).IsEqualTo(false);
+        await Assert.That(new Expression("1.0 == 1.0").Evaluate<bool>()).IsEqualTo(true);
     }
 
     [Test]
@@ -184,6 +242,7 @@ public class TypedArithmeticTests
         var expr = new Expression(
             "1 - (3 + 2.5) * 4 - 1 / 2 + 1 - (3 + 2.5) * 4 - 1 / 2 + 1 - (3 + 2.5) * 4 - 1 / 2");
         await Assert.That(expr.Evaluate()).IsEqualTo(-64.5);
+        await Assert.That(expr.Evaluate<double>()).IsEqualTo(-64.5);
     }
 
     [Test]
@@ -193,6 +252,7 @@ public class TypedArithmeticTests
         ve.Value = 5; // evaluation reads Value, not the stale TypedValue
         var expr = new Expression(new BinaryExpression(BinaryExpressionType.Plus, ve, new ValueExpression(2)));
         await Assert.That(expr.Evaluate()).IsEqualTo(7);
+        await Assert.That(expr.Evaluate<int>()).IsEqualTo(7);
     }
 
     [Test]
