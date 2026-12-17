@@ -9,7 +9,8 @@ public class ComparerTests
     [Test]
     public async Task Should_Use_Case_Insensitive_Comparer_Issue_85()
     {
-        var eif = new Expression("PageState == 'LIST'", ExpressionOptions.CaseInsensitiveStringComparer);
+        var eif = new Expression("PageState == 'LIST'",
+            ExpressionOptions.CaseInsensitiveStringComparer | ExpressionOptions.OrdinalStringComparer);
         eif.Parameters["PageState"] = "List";
 
         await Assert.That((bool)eif.Evaluate(CancellationToken.None)).IsTrue();

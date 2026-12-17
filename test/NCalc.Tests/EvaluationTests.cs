@@ -144,10 +144,9 @@ public class EvaluationTests
     [Test]
     public async Task ShouldCompareDates()
     {
-        var dateSeparator = CultureInfo.CurrentCulture.DateTimeFormat.DateSeparator;
-        await Assert.That(new Expression($"#1{dateSeparator}1{dateSeparator}2009#==#1{dateSeparator}1{dateSeparator}2009#")
+        await Assert.That(new Expression("#1/1/2009#==#1/1/2009#", CultureInfo.InvariantCulture)
             .Evaluate<bool>(CancellationToken.None)).IsTrue();
-        await Assert.That(new Expression($"#2{dateSeparator}1{dateSeparator}2009#==#1{dateSeparator}1{dateSeparator}2009#")
+        await Assert.That(new Expression("#2/1/2009#==#1/1/2009#", CultureInfo.InvariantCulture)
             .Evaluate<bool>(CancellationToken.None)).IsFalse();
     }
 

@@ -893,7 +893,7 @@ public class LambdaTests
     [Arguments("TEST", "'a','test','z'", true, ExpressionOptions.CaseInsensitiveStringComparer)]
     [Arguments("this", "'this','is','a','test'", true, ExpressionOptions.None)]
     [Arguments("THIS", "'this','is','a','test'", false, ExpressionOptions.None)]
-    [Arguments("THIS", "'this','is','a','test'", true, ExpressionOptions.CaseInsensitiveStringComparer)]
+    [Arguments("THIS", "'this','is','a','test'", true, ExpressionOptions.CaseInsensitiveStringComparer | ExpressionOptions.OrdinalStringComparer)]
     public async Task ShouldHandleInOperator_String(string val, string list, bool expected, ExpressionOptions opts)
     {
         string[] ops = ["in", "not in"];

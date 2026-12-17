@@ -17,18 +17,15 @@ public class DateTimeTests
     [Test]
     public async Task Should_Parse_Date()
     {
-        var dateSeparator = CultureInfo.CurrentCulture.DateTimeFormat.DateSeparator;
-        var expr = new Expression($"#01{dateSeparator}01{dateSeparator}2001#");
+        var expr = new Expression("#01/01/2001#", CultureInfo.InvariantCulture);
         await Assert.That(expr.Evaluate(CancellationToken.None)).IsEqualTo(new DateTime(2001, 1, 1));
     }
 
     [Test]
     public async Task Should_Parse_Date_Time()
     {
-        var timeSeparator = CultureInfo.CurrentCulture.DateTimeFormat.TimeSeparator;
-        var dateSeparator = CultureInfo.CurrentCulture.DateTimeFormat.DateSeparator;
-        string exprStr = $"#2022{dateSeparator}12{dateSeparator}31 08{timeSeparator}00{timeSeparator}00#";
-        await Assert.That(new Expression(exprStr).Evaluate(CancellationToken.None)).IsEqualTo(new DateTime(2022, 12, 31, 8, 0, 0));
+        var expr = new Expression("#2022/12/31 08:00:00#", CultureInfo.InvariantCulture);
+        await Assert.That(expr.Evaluate(CancellationToken.None)).IsEqualTo(new DateTime(2022, 12, 31, 8, 0, 0));
     }
 
     [Test]
