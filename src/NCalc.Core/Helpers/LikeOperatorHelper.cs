@@ -15,7 +15,7 @@ public static class LikeOperatorHelper
         {
             var character = value[i];
 
-            if (character is '\\' or '%' or '_')
+            if (IsLikeSpecialCharacter(character))
             {
                 result ??= new StringBuilder(value.Length + 1).Append(value, 0, i);
                 result.Append('\\');
@@ -84,14 +84,16 @@ public static class LikeOperatorHelper
 
                 var literalIndex = patternIndex;
                 var patternAdvance = 1;
+                var isEscapedSpecialCharacter = false;
 
                 if (patternCharacter == '\\' && patternIndex + 1 < pattern.Length)
                 {
                     literalIndex++;
                     patternAdvance++;
+                    isEscapedSpecialCharacter = IsLikeSpecialCharacter(pattern[literalIndex]);
                 }
 
-                if (comparison.CharactersEqual(value, valueIndex, pattern, literalIndex))
+                if (comparison.CharactersEqual(value, valueIndex, pattern, literalIndex, isEscapedSpecialCharacter))
                 {
                     valueIndex++;
                     patternIndex += patternAdvance;
@@ -112,6 +114,9 @@ public static class LikeOperatorHelper
         return patternIndex == pattern.Length;
     }
 
+    private static bool IsLikeSpecialCharacter(char character) =>
+        character is '\\' or '%' or '_';
+
     /// <summary>
     /// Compares single characters of the value and the pattern the way the configured <see cref="StringComparer"/>
     /// compares one-character strings, without allocating those strings. The well-known ordinal and culture
@@ -119,11 +124,14 @@ public static class LikeOperatorHelper
     /// </summary>
     private readonly struct CharacterComparison
     {
+        private static readonly Type CultureAwareComparerType = StringComparer.InvariantCulture.GetType();
+
         private enum Mode
         {
             Ordinal,
             OrdinalIgnoreCase,
             Culture,
+            CultureComparer,
             Custom
         }
 
@@ -164,14 +172,20 @@ public static class LikeOperatorHelper
             if (comparer.Equals(StringComparer.InvariantCultureIgnoreCase))
                 return Culture(CultureInfo.InvariantCulture, CompareOptions.IgnoreCase);
 
-            return new CharacterComparison(Mode.Custom, null, CompareOptions.None, comparer);
+            var mode = comparer.GetType() == CultureAwareComparerType ? Mode.CultureComparer : Mode.Custom;
+            return new CharacterComparison(mode, null, CompareOptions.None, comparer);
 
             static CharacterComparison Culture(CultureInfo culture, CompareOptions options) =>
                 new(Mode.Culture, culture.CompareInfo, options, null);
         }
 
-        public bool CharactersEqual(string value, int valueIndex, string pattern, int patternIndex)
+        public bool CharactersEqual(string value, int valueIndex, string pattern, int patternIndex, bool isEscapedSpecialCharacter)
         {
+            // Escaped LIKE syntax characters (\%, \_, \\) must match literally for built-in culture comparers;
+            // cultures such as th-TH otherwise ignore punctuation weights and equate characters like '-' and '_'.
+            if (isEscapedSpecialCharacter && _mode != Mode.Custom)
+                return value[valueIndex] == pattern[patternIndex];
+
             return _mode switch
             {
                 Mode.Ordinal => value[valueIndex] == pattern[patternIndex],
