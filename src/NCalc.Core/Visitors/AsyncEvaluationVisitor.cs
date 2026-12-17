@@ -17,6 +17,13 @@ public class AsyncEvaluationVisitor(
     IEvaluationVisitorFactory? evaluationVisitorFactory = null,
     CancellationToken cancellationToken = default) : ILogicalExpressionVisitor<Task<object?>>
 {
+    internal ExpressionEvaluationOptions Options => options;
+    internal CultureInfo CultureInfo => cultureInfo;
+    internal bool CanUseFastPath =>
+        context.EvaluateBinaryHandler == null &&
+        context.EvaluateBinaryAsyncHandler == null &&
+        GetType() == typeof(AsyncEvaluationVisitor);
+
     protected CancellationToken CancellationToken { get; } = cancellationToken;
     protected IEvaluationVisitorFactory? EvaluationVisitorFactory { get; } = evaluationVisitorFactory;
 
@@ -42,7 +49,7 @@ public class AsyncEvaluationVisitor(
 
     public virtual async Task<object?> Visit(BinaryExpression expression)
     {
-		RuntimeHelpers.EnsureSufficientExecutionStack();
+        RuntimeHelpers.EnsureSufficientExecutionStack();
 
         if (context.EvaluateBinaryHandler != null ||
             context.EvaluateBinaryAsyncHandler != null ||
@@ -57,7 +64,14 @@ public class AsyncEvaluationVisitor(
             return await EvaluateBinaryCoreAsync(expression.Type, binaryEventArgs);
         }
 
-        return await EvaluateBinaryCoreAsync(expression.Type, expression.LeftExpression, expression.RightExpression);
+        return expression.Type switch
+        {
+            BinaryExpressionType.Plus or BinaryExpressionType.Minus or
+            BinaryExpressionType.Times or BinaryExpressionType.Div or
+            BinaryExpressionType.Modulo
+                => (await TypedAsyncEvaluationHelper.EvaluateBinaryToTypedAsync(expression, this).ConfigureAwait(false)).Value,
+            _ => await EvaluateBinaryCoreAsync(expression.Type, expression.LeftExpression, expression.RightExpression)
+        };
     }
 
     private async Task<object?> EvaluateBinaryCoreAsync(BinaryExpressionType type, BinaryEventArgs args)
@@ -67,7 +81,7 @@ public class AsyncEvaluationVisitor(
             BinaryExpressionType.And => BoxedValues.Box(Convert.ToBoolean(await args.LeftValueAsync(), cultureInfo) && Convert.ToBoolean(await args.RightValueAsync(), cultureInfo)),
             BinaryExpressionType.Or => BoxedValues.Box(Convert.ToBoolean(await args.LeftValueAsync(), cultureInfo) || Convert.ToBoolean(await args.RightValueAsync(), cultureInfo)),
             BinaryExpressionType.Coalesce => await args.LeftValueAsync() ?? await args.RightValueAsync(),
-                _ => await EvaluateStandardBinaryAsync(type, args)
+            _ => await EvaluateStandardBinaryAsync(type, args)
         };
     }
 
@@ -78,7 +92,7 @@ public class AsyncEvaluationVisitor(
             BinaryExpressionType.And => BoxedValues.Box(Convert.ToBoolean(await left.Accept(this), cultureInfo) && Convert.ToBoolean(await right.Accept(this), cultureInfo)),
             BinaryExpressionType.Or => BoxedValues.Box(Convert.ToBoolean(await left.Accept(this), cultureInfo) || Convert.ToBoolean(await right.Accept(this), cultureInfo)),
             BinaryExpressionType.Coalesce => await left.Accept(this) ?? await right.Accept(this),
-                _ => await EvaluateStandardBinaryAsync(type, left, right)
+            _ => await EvaluateStandardBinaryAsync(type, left, right)
         };
     }
 

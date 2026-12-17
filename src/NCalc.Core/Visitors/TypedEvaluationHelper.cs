@@ -1,0 +1,155 @@
+﻿using System.Runtime.CompilerServices;
+using NCalc.Helpers;
+
+namespace NCalc.Visitors;
+
+internal static class TypedEvaluationHelper
+{
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool TryGetImmediateValue(LogicalExpression expr, out EvaluationValue value)
+    {
+        if (expr is ValueExpression ve)
+        {
+            value = EvaluationValue.FromObject(ve.Value);
+            return true;
+        }
+
+        value = default;
+        return false;
+    }
+
+    internal static T? CastResult<T>(in EvaluationValue result, CultureInfo cultureInfo)
+    {
+        if (!result.HasValue)
+            return default;
+
+        if (result.TryGetValue<T>(out var typed))
+            return typed;
+
+        return Expression.CastResult<T>(result.Value, cultureInfo);
+    }
+
+    internal static bool ShouldFallbackToLegacyBinary(
+        in EvaluationValue lv, in EvaluationValue rv, ExpressionEvaluationOptions options)
+    {
+        // Strings, nulls and coercion-sensitive options keep the legacy behavior.
+        return !lv.HasValue || !rv.HasValue ||
+               lv.TryGetValue(out string _) || rv.TryGetValue(out string _) ||
+               options.StringConcat || options.NoStringTypeCoercion ||
+               options.ArithmeticNullOrEmptyStringAsZero;
+    }
+
+    internal static EvaluationValue Apply(
+        BinaryExpressionType type, in EvaluationValue lv, in EvaluationValue rv,
+        ExpressionEvaluationOptions options, CultureInfo cultureInfo) => type switch
+        {
+            BinaryExpressionType.Plus => EvaluationValueArithmetic.Add(lv, rv, options.Math, cultureInfo),
+            BinaryExpressionType.Minus => EvaluationValueArithmetic.Subtract(lv, rv, options.Math, cultureInfo),
+            BinaryExpressionType.Times => EvaluationValueArithmetic.Multiply(lv, rv, options.Math, cultureInfo),
+            BinaryExpressionType.Div => EvaluationValueArithmetic.Divide(lv, rv, options.Math, cultureInfo),
+            BinaryExpressionType.Modulo => EvaluationValueArithmetic.Modulo(lv, rv, options.Math, cultureInfo),
+            _ => EvaluationValue.FromObject(EvaluationVisitorHelper.EvaluateBinary(type, lv.Value, rv.Value, options, cultureInfo))
+        };
+
+    internal static EvaluationValue ApplyUnary(
+        UnaryExpression ue, in EvaluationValue operand,
+        ExpressionEvaluationOptions options, CultureInfo cultureInfo)
+    {
+        switch (ue.Type)
+        {
+            case UnaryExpressionType.Positive:
+                return operand;
+
+            case UnaryExpressionType.Negate when operand.HasValue:
+                if (operand.TryGetValue(out double d)) return new EvaluationValue(-d);
+                if (operand.TryGetValue(out float f)) return new EvaluationValue(-f);
+                if (operand.TryGetValue(out string _)) break;
+                return EvaluationValueArithmetic.Subtract(new EvaluationValue(0), operand, options.Math, cultureInfo);
+        }
+
+        return EvaluationValue.FromObject(EvaluationHelper.Unary(ue, operand.Value, options, cultureInfo));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static EvaluationValue EvaluateToTyped(LogicalExpression expr, EvaluationVisitor visitor)
+    {
+        if (visitor.CanUseFastPath)
+        {
+            return expr switch
+            {
+                ValueExpression ve => EvaluationValue.FromObject(ve.Value),
+                BinaryExpression be when IsArithmeticBinary(be.Type) =>
+                    EvaluateBinaryToTyped(be, visitor),
+                UnaryExpression ue => EvaluateUnaryToTyped(ue, visitor),
+                TernaryExpression te => EvaluateTernaryToTyped(te, visitor),
+                _ => EvaluationValue.FromObject(expr.Accept(visitor))
+            };
+        }
+
+        return EvaluationValue.FromObject(expr.Accept(visitor));
+    }
+
+    internal static EvaluationValue EvaluateBinaryToTyped(BinaryExpression be, EvaluationVisitor visitor)
+    {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
+        var options = visitor.Options;
+        var cultureInfo = visitor.CultureInfo;
+
+        var lv = TryGetImmediateValue(be.LeftExpression, out var immediateLeft)
+            ? immediateLeft
+            : EvaluateToTyped(be.LeftExpression, visitor);
+
+        var rv = TryGetImmediateValue(be.RightExpression, out var immediateRight)
+            ? immediateRight
+            : EvaluateToTyped(be.RightExpression, visitor);
+
+        if (ShouldFallbackToLegacyBinary(lv, rv, options))
+        {
+            return EvaluationValue.FromObject(
+                EvaluationVisitorHelper.EvaluateBinary(be.Type, lv.Value, rv.Value, options, cultureInfo));
+        }
+
+        return Apply(be.Type, lv, rv, options, cultureInfo);
+    }
+
+    internal static EvaluationValue EvaluateUnaryToTyped(UnaryExpression ue, EvaluationVisitor visitor)
+    {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
+        var operand = TryGetImmediateValue(ue.Expression, out var immediate)
+            ? immediate
+            : EvaluateToTyped(ue.Expression, visitor);
+
+        return ApplyUnary(ue, operand, visitor.Options, visitor.CultureInfo);
+    }
+
+    internal static EvaluationValue EvaluateTernaryToTyped(TernaryExpression te, EvaluationVisitor visitor)
+    {
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
+        var cultureInfo = visitor.CultureInfo;
+        var condition = TryGetImmediateValue(te.LeftExpression, out var immediateCond)
+            ? immediateCond
+            : EvaluateToTyped(te.LeftExpression, visitor);
+
+        var truth = condition.TryGetValue(out bool b)
+            ? b : Convert.ToBoolean(condition.Value, cultureInfo);
+
+        if (truth)
+        {
+            return TryGetImmediateValue(te.MiddleExpression, out var immediateMiddle)
+                ? immediateMiddle
+                : EvaluateToTyped(te.MiddleExpression, visitor);
+        }
+
+        return TryGetImmediateValue(te.RightExpression, out var immediateRight)
+            ? immediateRight
+            : EvaluateToTyped(te.RightExpression, visitor);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsArithmeticBinary(BinaryExpressionType type) => type is
+        BinaryExpressionType.Plus or BinaryExpressionType.Minus or
+        BinaryExpressionType.Times or BinaryExpressionType.Div or BinaryExpressionType.Modulo;
+}
