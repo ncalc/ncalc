@@ -214,4 +214,151 @@ public class LikeOperatorTests
         await Assert.That(await new Expression("{LEP_COD_SAP_PROD} LIKE '66abc%'", configuration, context)
             .EvaluateAsync<bool>(CancellationToken.None)).IsTrue();
     }
+
+    [Test]
+    public async Task ShouldMatchEscapedWildcardsLiterallyInThaiCulture()
+    {
+        var oldCulture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH");
+
+        try
+        {
+            var context = new ExpressionContext();
+
+            context.Parameters["Value"] = "Hello-world";
+            await Assert.That(new Expression(@"{Value} LIKE '%\_%'", context))
+                .Expression<bool>().IsFalse();
+
+            context.Parameters["Value"] = "Hello_world";
+            await Assert.That(new Expression(@"{Value} LIKE '%\_%'", context))
+                .Expression<bool>().IsTrue();
+            await Assert.That(new Expression("{Value} LIKE EscapeLike('Hello%world')", context))
+                .Expression<bool>().IsFalse();
+
+            context.Parameters["Value"] = "Hello%world";
+            await Assert.That(new Expression("{Value} LIKE EscapeLike('Hello%world')", context))
+                .Expression<bool>().IsTrue();
+
+            context.Parameters["Input"] = @"C:\Temp_100%";
+            context.Parameters["Value"] = "C:/Temp_100%";
+            await Assert.That(new Expression("{Value} LIKE EscapeLike({Input})", context))
+                .Expression<bool>().IsFalse();
+
+            context.Parameters["Value"] = @"C:\Temp_100%";
+            await Assert.That(new Expression("{Value} LIKE EscapeLike({Input})", context))
+                .Expression<bool>().IsTrue();
+
+            var ignoreCase = ExpressionConfiguration.FromOptions(ExpressionOptions.CaseInsensitiveStringComparer);
+
+            context.Parameters["Value"] = "Hello-world";
+            await Assert.That(new Expression(@"{Value} LIKE '%\_%'", ignoreCase, context))
+                .Expression<bool>().IsFalse();
+
+            context.Parameters["Value"] = "HELLO_WORLD";
+            await Assert.That(new Expression(@"{Value} LIKE '%hello\_world%'", ignoreCase, context))
+                .Expression<bool>().IsTrue();
+
+            context.Parameters["Value"] = "Hello_world";
+            await Assert.That(new Expression("{Value} LIKE EscapeLike('hello%world')", ignoreCase, context))
+                .Expression<bool>().IsFalse();
+
+            context.Parameters["Value"] = "HELLO%WORLD";
+            await Assert.That(new Expression("{Value} LIKE EscapeLike('hello%world')", ignoreCase, context))
+                .Expression<bool>().IsTrue();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = oldCulture;
+        }
+    }
+
+    [Test]
+    public async Task ShouldMatchEscapedWildcardsLiterallyWithExplicitThaiComparer()
+    {
+        var thaiCulture = CultureInfo.GetCultureInfo("th-TH");
+        var caseSensitive = StringComparer.Create(thaiCulture, ignoreCase: false);
+        var caseInsensitive = StringComparer.Create(thaiCulture, ignoreCase: true);
+
+        await Assert.That(LikeOperatorHelper.Like("Hello-world", @"%\_%", caseSensitive)).IsFalse();
+        await Assert.That(LikeOperatorHelper.Like("Hello_world", @"%\_%", caseSensitive)).IsTrue();
+        await Assert.That(LikeOperatorHelper.Like("Hello_world", LikeOperatorHelper.EscapeLike("Hello%world"), caseSensitive)).IsFalse();
+        await Assert.That(LikeOperatorHelper.Like("Hello/world", LikeOperatorHelper.EscapeLike(@"Hello\world"), caseSensitive)).IsFalse();
+        await Assert.That(LikeOperatorHelper.Like(@"Hello\world", LikeOperatorHelper.EscapeLike(@"Hello\world"), caseSensitive)).IsTrue();
+
+        await Assert.That(LikeOperatorHelper.Like("Hello-world", @"%\_%", caseInsensitive)).IsFalse();
+        await Assert.That(LikeOperatorHelper.Like("HELLO_WORLD", LikeOperatorHelper.EscapeLike("hello_world"), caseInsensitive)).IsTrue();
+        await Assert.That(LikeOperatorHelper.Like("HELLO_WORLD", LikeOperatorHelper.EscapeLike("hello%world"), caseInsensitive)).IsFalse();
+    }
+
+    [Test]
+    public async Task ShouldPreserveCultureComparisonForLettersAndNonWildcardEscapesInThaiCulture()
+    {
+        var oldCulture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH");
+
+        try
+        {
+            var ignoreCase = ExpressionConfiguration.FromOptions(ExpressionOptions.CaseInsensitiveStringComparer);
+            var context = new ExpressionContext();
+
+            context.Parameters["source"] = "Cafe\u0301";
+            context.Parameters["pattern"] = "CAF\u00C9";
+            await Assert.That(new Expression("source LIKE pattern", ignoreCase, context))
+                .Expression<bool>().IsTrue();
+
+            context.Parameters["source"] = "AXC";
+            context.Parameters["pattern"] = @"\a\x\c";
+            await Assert.That(new Expression("source LIKE pattern", ignoreCase, context))
+                .Expression<bool>().IsTrue();
+            await Assert.That(new Expression("source LIKE pattern", context))
+                .Expression<bool>().IsFalse();
+
+            context.Parameters["source"] = "axc";
+            await Assert.That(new Expression("source LIKE pattern", context))
+                .Expression<bool>().IsTrue();
+
+            var thaiIgnoreCase = StringComparer.Create(CultureInfo.GetCultureInfo("th-TH"), ignoreCase: true);
+            await Assert.That(LikeOperatorHelper.Like("Cafe\u0301", "CAF\\\u00C9", thaiIgnoreCase)).IsTrue();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = oldCulture;
+        }
+    }
+
+    [Test]
+    public async Task ShouldRespectExplicitCustomComparerForEscapedWildcards()
+    {
+        var comparer = new DashEqualsUnderscoreComparer();
+
+        await Assert.That(LikeOperatorHelper.Like("Hello-world", @"%\_%", comparer)).IsTrue();
+        await Assert.That(LikeOperatorHelper.Like("Hello+world", @"%\_%", comparer)).IsFalse();
+
+        var configuration = new ExpressionConfiguration
+        {
+            Evaluation = new ExpressionEvaluationOptions
+            {
+                StringComparer = comparer
+            }
+        };
+        var context = new ExpressionContext();
+        context.Parameters["Value"] = "Hello-world";
+
+        await Assert.That(new Expression(@"{Value} LIKE '%\_%'", configuration, context))
+            .Expression<bool>().IsTrue();
+    }
+
+    private sealed class DashEqualsUnderscoreComparer : StringComparer
+    {
+        private static string Normalize(string value) => value?.Replace('-', '_');
+
+        public override int Compare(string x, string y) =>
+            Ordinal.Compare(Normalize(x), Normalize(y));
+
+        public override bool Equals(string x, string y) =>
+            Ordinal.Equals(Normalize(x), Normalize(y));
+
+        public override int GetHashCode(string obj) =>
+            obj == null ? 0 : Ordinal.GetHashCode(Normalize(obj));
+    }
 }
