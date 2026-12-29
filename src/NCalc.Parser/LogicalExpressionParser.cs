@@ -18,7 +18,8 @@ public static partial class LogicalExpressionParser
         if (TryParseCore(text, options ?? DefaultOptions, culture ?? CultureInfo.CurrentCulture, cancellationToken, out var result))
             return result;
 
-        throw new NCalcParserException("Invalid token in expression");
+        GetLineAndColumn(text, text.Length, out var line, out var column);
+        throw new NCalcParserException("Invalid token in expression", line, column);
     }
 
     public static LogicalExpression Parse(LogicalExpressionParseContext context, CultureInfo? culture = null)

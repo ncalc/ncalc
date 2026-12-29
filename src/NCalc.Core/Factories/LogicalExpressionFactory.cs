@@ -30,6 +30,15 @@ public sealed class LogicalExpressionFactory(ILogger<LogicalExpressionFactory>? 
         catch (Exception exception)
         {
             _logger.LogErrorCreatingLogicalExpression(exception, expression);
+            if (exception is NCalcParserException parserException)
+            {
+                throw new NCalcParserException(
+                    "Error parsing the expression.",
+                    parserException,
+                    parserException.Line,
+                    parserException.Column);
+            }
+
             throw new NCalcParserException("Error parsing the expression.", exception);
         }
     }

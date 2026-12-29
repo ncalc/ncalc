@@ -174,11 +174,17 @@ public static partial class LogicalExpressionParser
 
         var braceIdentifier = openBrace
             .SkipAnd(AnyCharBefore(closeBrace, failOnEof: true, consumeDelimiter: true)
-                .Else(static context => throw new NCalcParserException($"Brace not closed. at position {context.Scanner.Cursor.Position}")));
+                .Else(static context => throw CreateParserException(
+                    $"Brace not closed. at position {context.Scanner.Cursor.Position}",
+                    context.Scanner.Buffer,
+                    context.Scanner.Cursor.Position.Offset)));
 
         var curlyBraceIdentifier =
             openCurlyBrace.SkipAnd(AnyCharBefore(closeCurlyBrace, failOnEof: true, consumeDelimiter: true)
-                .Else(static context => throw new NCalcParserException($"Brace not closed. at position {context.Scanner.Cursor.Position}")));
+                .Else(static context => throw CreateParserException(
+                    $"Brace not closed. at position {context.Scanner.Cursor.Position}",
+                    context.Scanner.Buffer,
+                    context.Scanner.Cursor.Position.Offset)));
 
         // ("[" | "{") anything ("]" | "}"). The names come from a pool, so the trees of parsed expressions share them.
         var bracedIdentifier = OneOf(braceIdentifier, curlyBraceIdentifier)
@@ -188,7 +194,10 @@ public static partial class LogicalExpressionParser
         // list => "(" (expression (argumentSeparator expression)*)? ")"
         var populatedList =
             Between(openParen, Separated(argumentSeparatorTerm, expression),
-                    closeParen.Else(static context => throw new NCalcParserException($"Parenthesis not closed. at position {context.Scanner.Cursor.Position}")))
+                    closeParen.Else(static context => throw CreateParserException(
+                        $"Parenthesis not closed. at position {context.Scanner.Cursor.Position}",
+                        context.Scanner.Buffer,
+                        context.Scanner.Cursor.Position.Offset)))
                 .Then<LogicalExpression>(static values => new LogicalExpressionList(values));
 
         var emptyList = openParen.AndSkip(closeParen).Then<LogicalExpression>(static _ => new LogicalExpressionList());
@@ -393,7 +402,10 @@ public static partial class LogicalExpressionParser
         // The error is raised by the end-of-input check itself so the reported position is where parsing stopped,
         // not the start of the enclosing sequence, which is reset when the sequence fails.
         var endOfInput = Eof()
-            .Else(static context => throw new NCalcParserException($"Invalid token in expression at position {context.Scanner.Cursor.Position}"));
+            .Else(static context => throw CreateParserException(
+                $"Invalid token in expression at position {context.Scanner.Cursor.Position}",
+                context.Scanner.Buffer,
+                context.Scanner.Cursor.Position.Offset));
         var expressionParser = operatorSequence.AndSkip(ZeroOrMany(Literals.WhiteSpace(true))).AndSkip(endOfInput)
             .Named("Expression");
 

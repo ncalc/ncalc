@@ -2,6 +2,10 @@
 
 When the expression has a syntax error, the evaluation will throw a <xref:NCalc.Exceptions.NCalcException>.
 
+<xref:NCalc.Exceptions.NCalcParserException> includes 1-based <xref:NCalc.Exceptions.NCalcParserException.Line> and
+<xref:NCalc.Exceptions.NCalcParserException.Column> for the position where parsing stopped. Both `\n` and `\r\n`
+start a new line. When the exception is created without a position, `Line` and `Column` are `0`.
+
 ```c#
 try
 {
@@ -9,7 +13,7 @@ try
 }
 catch (NCalcParserException ex)
 {
-    Console.WriteLine("Error parsing the expression: {0}", ex.Message);
+    Console.WriteLine("Error parsing the expression at {0}:{1}: {2}", ex.Line, ex.Column, ex.Message);
 }
 catch (NCalcEvaluationException ex)
 {

@@ -144,7 +144,58 @@ public class ExceptionsTests
         catch (NCalcParserException ex)
         {
             await Assert.That(ex.InnerException.Message).IsEqualTo("Invalid token in expression at position (1:3)");
+            await Assert.That(ex.Line).IsEqualTo(1);
+            await Assert.That(ex.Column).IsEqualTo(3);
+            await Assert.That(((NCalcParserException)ex.InnerException).Line).IsEqualTo(1);
+            await Assert.That(((NCalcParserException)ex.InnerException).Column).IsEqualTo(3);
         }
+    }
+
+    [Test]
+    public async Task ShouldReportLineAndColumnForSingleLineParseError()
+    {
+        var exception = Assert.Throws<NCalcParserException>(() => LogicalExpressionParser.Parse("42a"));
+
+        await Assert.That(exception.Message).IsEqualTo("Invalid token in expression at position (1:3)");
+        await Assert.That(exception.Line).IsEqualTo(1);
+        await Assert.That(exception.Column).IsEqualTo(3);
+    }
+
+    [Test]
+    [Arguments("1 +\n42a", 2, 3)]
+    [Arguments("1 +\n2 +\n42a", 3, 3)]
+    [Arguments("(1 +\n2", 2, 2)]
+    public async Task ShouldReportLineAndColumnForMultiLineParseError(string text, int expectedLine, int expectedColumn)
+    {
+        var exception = Assert.Throws<NCalcParserException>(() => LogicalExpressionParser.Parse(text));
+
+        await Assert.That(exception.Line).IsEqualTo(expectedLine);
+        await Assert.That(exception.Column).IsEqualTo(expectedColumn);
+    }
+
+    [Test]
+    [Arguments("1 +\r\n42a", 2, 3)]
+    [Arguments("1 +\r\n2 +\r\n42a", 3, 3)]
+    [Arguments("(1 +\r\n2", 2, 2)]
+    public async Task ShouldReportLineAndColumnForCrLfParseError(string text, int expectedLine, int expectedColumn)
+    {
+        var exception = Assert.Throws<NCalcParserException>(() => LogicalExpressionParser.Parse(text));
+
+        await Assert.That(exception.Line).IsEqualTo(expectedLine);
+        await Assert.That(exception.Column).IsEqualTo(expectedColumn);
+    }
+
+    [Test]
+    public async Task ShouldKeepExistingParserExceptionConstructors()
+    {
+        var withoutInner = new NCalcParserException("parse failed");
+        var withInner = new NCalcParserException("parse failed", new InvalidOperationException("inner"));
+
+        await Assert.That(withoutInner.Line).IsEqualTo(0);
+        await Assert.That(withoutInner.Column).IsEqualTo(0);
+        await Assert.That(withInner.Line).IsEqualTo(0);
+        await Assert.That(withInner.Column).IsEqualTo(0);
+        await Assert.That(withInner.InnerException).IsTypeOf<InvalidOperationException>();
     }
 
     [Test]
