@@ -1,4 +1,5 @@
 using System.Text;
+using NCalc.Exceptions;
 
 #if PARLOT_FLUENT
 namespace NCalc.Benchmarks;
@@ -114,5 +115,50 @@ public static partial class LogicalExpressionParser
     private static LogicalExpression ThrowUnknownOperatorSequence(LogicalExpression _, LogicalExpression __)
     {
         throw new InvalidOperationException("Unknown operator sequence.");
+    }
+
+    private static NCalcParserException CreateParserException(string message, string text, int offset)
+    {
+        GetLineAndColumn(text, offset, out var line, out var column);
+        return new NCalcParserException(message, line, column);
+    }
+
+    /// <summary>
+    /// Converts a 0-based character offset into 1-based line and column.
+    /// <c>\n</c> and <c>\r\n</c> each start a new line; a lone <c>\r</c> is treated as a line break as well.
+    /// </summary>
+    private static void GetLineAndColumn(string text, int offset, out int line, out int column)
+    {
+        line = 1;
+        column = 1;
+
+        if (string.IsNullOrEmpty(text) || offset <= 0)
+            return;
+
+        var length = text.Length;
+        if (offset > length)
+            offset = length;
+
+        for (var i = 0; i < offset; i++)
+        {
+            var c = text[i];
+            if (c == '\r')
+            {
+                if (i + 1 < length && text[i + 1] == '\n')
+                    i++;
+
+                line++;
+                column = 1;
+            }
+            else if (c == '\n')
+            {
+                line++;
+                column = 1;
+            }
+            else
+            {
+                column++;
+            }
+        }
     }
 }
