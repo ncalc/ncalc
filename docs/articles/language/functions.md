@@ -28,6 +28,8 @@ The framework includes a set of already math implemented functions.
 | Tan		          | Returns the tangent of the specified angle.	                                                                                                                                                                     | Tan(0)	              | 0d     |
 | Truncate	      | Calculates the integral part of a number.	                                                                                                                                                                       | Truncate(1.7)	       | 1      |
 
+To compare `MidpointRounding.ToEven` and `MidpointRounding.AwayFromZero` on specific decimal values, see this [C# and SQL Server Bankers Rounding Calculator](https://quorumproof.com/tools/dotnet-bankers-rounding-tester/).
+
 It also includes other general purpose ones.
 
 | Name		     | Description	                                                                                      | Usage	                                            | Result                                                                         |
